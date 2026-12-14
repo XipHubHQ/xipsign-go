@@ -48,7 +48,12 @@ func New(apiKey string, options ...Option) (*APIClient, error) {
 	cfg := NewConfiguration()
 	cfg.AddDefaultHeader("Xip-Version", APIVersion)
 	for _, option := range options {
-		option(cfg)
+		if option != nil {
+			option(cfg)
+		}
+	}
+	if len(cfg.Servers) == 0 {
+		return nil, ErrNotHTTPS
 	}
 	base, err := url.Parse(cfg.Servers[0].URL)
 	if err != nil {

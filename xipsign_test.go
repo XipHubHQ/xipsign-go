@@ -107,6 +107,25 @@ func TestNewTakesAnHTTPSBaseURLAndOneOnLocalhost(t *testing.T) {
 	}
 }
 
+func TestNewSkipsANilOptionAndRefusesOptionsThatLeaveNoServer(t *testing.T) {
+	client, err := xipsign.New(key, nil)
+	if err != nil || client == nil {
+		t.Errorf("New with a nil Option answered %v and %v", client, err)
+	}
+
+	emptied := func(cfg *xipsign.Configuration) { cfg.Servers = cfg.Servers[:0] }
+	for name, options := range map[string][]xipsign.Option{
+		"an http base URL after a nil Option": {nil, xipsign.WithBaseURL("http://api.xipsign.com")},
+		"no server":                           {emptied},
+		"no server after a nil Option":        {nil, emptied},
+	} {
+		client, err := xipsign.New(key, options...)
+		if !errors.Is(err, xipsign.ErrNotHTTPS) || client != nil {
+			t.Errorf("New with %s answered %v and %v, not ErrNotHTTPS", name, client, err)
+		}
+	}
+}
+
 func TestNewSendsToTheAPIsOwnAddressUnlessGivenAnother(t *testing.T) {
 	for _, c := range []struct {
 		options []xipsign.Option
