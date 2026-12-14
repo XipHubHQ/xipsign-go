@@ -65,9 +65,6 @@ func (a *DefaultAPIService) ConvertDocumentExecute(r ApiConvertDocumentRequest) 
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.convertDocument == nil {
-		return localVarReturnValue, nil, reportError("convertDocument is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -87,7 +84,9 @@ func (a *DefaultAPIService) ConvertDocumentExecute(r ApiConvertDocumentRequest) 
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
 	// body params
-	localVarPostBody = r.convertDocument
+	if r.convertDocument != nil {
+		localVarPostBody = r.convertDocument
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -258,18 +257,6 @@ func (a *DefaultAPIService) CreateDraftExecute(r ApiCreateDraftRequest) (*DraftC
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.idempotencyKey == nil {
-		return localVarReturnValue, nil, reportError("idempotencyKey is required and must be specified")
-	}
-	if strlen(*r.idempotencyKey) < 1 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have at least 1 elements")
-	}
-	if strlen(*r.idempotencyKey) > 255 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have less than 255 elements")
-	}
-	if r.createDraft == nil {
-		return localVarReturnValue, nil, reportError("createDraft is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -288,9 +275,13 @@ func (a *DefaultAPIService) CreateDraftExecute(r ApiCreateDraftRequest) (*DraftC
 	if localVarHTTPHeaderAccept != "" {
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
-	parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
 	// body params
-	localVarPostBody = r.createDraft
+	if r.createDraft != nil {
+		localVarPostBody = r.createDraft
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -461,18 +452,6 @@ func (a *DefaultAPIService) CreateEnvelopeExecute(r ApiCreateEnvelopeRequest) (*
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.idempotencyKey == nil {
-		return localVarReturnValue, nil, reportError("idempotencyKey is required and must be specified")
-	}
-	if strlen(*r.idempotencyKey) < 1 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have at least 1 elements")
-	}
-	if strlen(*r.idempotencyKey) > 255 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have less than 255 elements")
-	}
-	if r.createEnvelope == nil {
-		return localVarReturnValue, nil, reportError("createEnvelope is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -491,9 +470,13 @@ func (a *DefaultAPIService) CreateEnvelopeExecute(r ApiCreateEnvelopeRequest) (*
 	if localVarHTTPHeaderAccept != "" {
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
-	parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
 	// body params
-	localVarPostBody = r.createEnvelope
+	if r.createEnvelope != nil {
+		localVarPostBody = r.createEnvelope
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -676,18 +659,6 @@ func (a *DefaultAPIService) CreateEnvelopeFromTemplateExecute(r ApiCreateEnvelop
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.idempotencyKey == nil {
-		return localVarReturnValue, nil, reportError("idempotencyKey is required and must be specified")
-	}
-	if strlen(*r.idempotencyKey) < 1 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have at least 1 elements")
-	}
-	if strlen(*r.idempotencyKey) > 255 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have less than 255 elements")
-	}
-	if r.createEnvelopeFromTemplate == nil {
-		return localVarReturnValue, nil, reportError("createEnvelopeFromTemplate is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -706,9 +677,13 @@ func (a *DefaultAPIService) CreateEnvelopeFromTemplateExecute(r ApiCreateEnvelop
 	if localVarHTTPHeaderAccept != "" {
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
-	parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
 	// body params
-	localVarPostBody = r.createEnvelopeFromTemplate
+	if r.createEnvelopeFromTemplate != nil {
+		localVarPostBody = r.createEnvelopeFromTemplate
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -891,18 +866,6 @@ func (a *DefaultAPIService) CreateSigningSessionExecute(r ApiCreateSigningSessio
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.idempotencyKey == nil {
-		return localVarReturnValue, nil, reportError("idempotencyKey is required and must be specified")
-	}
-	if strlen(*r.idempotencyKey) < 1 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have at least 1 elements")
-	}
-	if strlen(*r.idempotencyKey) > 255 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have less than 255 elements")
-	}
-	if r.createSigningSession == nil {
-		return localVarReturnValue, nil, reportError("createSigningSession is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -921,9 +884,13 @@ func (a *DefaultAPIService) CreateSigningSessionExecute(r ApiCreateSigningSessio
 	if localVarHTTPHeaderAccept != "" {
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
-	parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
 	// body params
-	localVarPostBody = r.createSigningSession
+	if r.createSigningSession != nil {
+		localVarPostBody = r.createSigningSession
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -1586,9 +1553,6 @@ func (a *DefaultAPIService) SearchEnvelopesExecute(r ApiSearchEnvelopesRequest) 
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.searchEnvelopes == nil {
-		return localVarReturnValue, nil, reportError("searchEnvelopes is required and must be specified")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{"application/json"}
@@ -1608,7 +1572,9 @@ func (a *DefaultAPIService) SearchEnvelopesExecute(r ApiSearchEnvelopesRequest) 
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
 	// body params
-	localVarPostBody = r.searchEnvelopes
+	if r.searchEnvelopes != nil {
+		localVarPostBody = r.searchEnvelopes
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err
@@ -1758,15 +1724,6 @@ func (a *DefaultAPIService) VoidEnvelopeExecute(r ApiVoidEnvelopeRequest) (*Enve
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}
 	localVarFormParams := url.Values{}
-	if r.idempotencyKey == nil {
-		return localVarReturnValue, nil, reportError("idempotencyKey is required and must be specified")
-	}
-	if strlen(*r.idempotencyKey) < 1 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have at least 1 elements")
-	}
-	if strlen(*r.idempotencyKey) > 255 {
-		return localVarReturnValue, nil, reportError("idempotencyKey must have less than 255 elements")
-	}
 
 	// to determine the Content-Type header
 	localVarHTTPContentTypes := []string{}
@@ -1785,7 +1742,9 @@ func (a *DefaultAPIService) VoidEnvelopeExecute(r ApiVoidEnvelopeRequest) (*Enve
 	if localVarHTTPHeaderAccept != "" {
 		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
 	}
-	parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	if r.idempotencyKey != nil {
+		parameterAddToHeaderOrQuery(localVarHeaderParams, "Idempotency-Key", r.idempotencyKey, "simple", "")
+	}
 	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
 	if err != nil {
 		return localVarReturnValue, nil, err

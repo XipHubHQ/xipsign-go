@@ -13,7 +13,7 @@ import (
 // ErrNoAPIKey is what New answers when it is given no key a request can carry.
 var ErrNoAPIKey = errors.New(messageAPIKeyMissing)
 
-// ErrNotHTTPS is what New answers when the base URL is neither https nor on localhost.
+// ErrNotHTTPS is what New answers when the base URL is neither https nor http on localhost.
 var ErrNotHTTPS = errors.New(messageNotHTTPS)
 
 // An Option sets what New takes beside your API key.

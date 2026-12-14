@@ -281,6 +281,43 @@ func TestARefusalIsTheAPIsOwnError(t *testing.T) {
 	}
 }
 
+func TestWhatTheAPIChecksIsLeftToTheAPI(t *testing.T) {
+	refusal := `{"error":{"code":"invalid_request","message":"stand-in","request_id":"` + exampleID + `"}}`
+	transport := &standin.Transport{Answer: standin.Same(http.StatusBadRequest, refusal)}
+	create := clientOf(t, key, transport).DefaultAPI.CreateEnvelope
+	body := bodyOf[xipsign.CreateEnvelope](t, requestExampleOf(t, documentOf(t), "createEnvelope"))
+	long := strings.Repeat("k", 256)
+
+	for _, request := range []xipsign.ApiCreateEnvelopeRequest{
+		create(context.Background()),
+		create(context.Background()).IdempotencyKey("").CreateEnvelope(body),
+		create(context.Background()).IdempotencyKey(long).CreateEnvelope(body),
+	} {
+		_, _, err := request.Execute()
+
+		var refused *xipsign.GenericOpenAPIError
+		if !errors.As(err, &refused) {
+			t.Fatalf("the error is %T, %v, not a *GenericOpenAPIError", err, err)
+		}
+		if apiErr, ok := refused.Model().(xipsign.APIError); !ok || apiErr.Error.Code != "invalid_request" {
+			t.Errorf("the error's model is %v, not the API's refusal", refused.Model())
+		}
+	}
+
+	sent := transport.Requests()
+	if len(sent) != 3 {
+		t.Fatalf("%d requests were sent, not 3", len(sent))
+	}
+	if got := sent[0].Header.Values("Idempotency-Key"); len(got) > 0 || len(sent[0].Body) > 0 {
+		t.Errorf("a call with no key and no body sent the key %q and the body %q", got, sent[0].Body)
+	}
+	for i, want := range []string{"", long} {
+		if got := sent[i+1].Header.Values("Idempotency-Key"); !reflect.DeepEqual(got, []string{want}) {
+			t.Errorf("the key %q was sent as %q", want, got)
+		}
+	}
+}
+
 func TestAnErrorThatIsNoRefusalKeepsItsStatusLineAndNothingOfTheAnswer(t *testing.T) {
 	for name, answer := range map[string]struct {
 		status     int
@@ -372,6 +409,21 @@ func TestAnAnswerThatCannotBeReadIsQuotedByNoError(t *testing.T) {
 		if !errors.As(err, &refused) || err.Error() != xipsign.ErrUnreadable.Error() || len(refused.Body()) > 0 {
 			t.Errorf("%s answered %v", name, err)
 		}
+	}
+}
+
+func TestTheListAnEmptyIDAsksForIsNotReadAsAnEnvelope(t *testing.T) {
+	// The API's router takes a trailing slash, so an empty id asks for /envelopes/, the list.
+	transport := &standin.Transport{Answer: standin.Same(http.StatusOK, exampleOf(t, documentOf(t), "listEnvelopes"))}
+
+	_, _, err := clientOf(t, key, transport).DefaultAPI.GetEnvelope(context.Background(), "").Execute()
+
+	var refused *xipsign.GenericOpenAPIError
+	if !errors.As(err, &refused) || err.Error() != xipsign.ErrUnreadable.Error() {
+		t.Errorf("the list answered %v", err)
+	}
+	if got := transport.Requests()[0].URL.Path; got != "/envelopes/" {
+		t.Errorf("an empty id asked for %s", got)
 	}
 }
 
