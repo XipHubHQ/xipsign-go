@@ -112,13 +112,13 @@ func NewConfiguration() *Configuration {
 		{{/-first}}
 			{
 				URL: "{{{url}}}",
-				Description: "{{{description}}}{{^description}}No description provided{{/description}}",
+				Description: "{{{description}}}",
 				{{#variables}}
 				{{#-first}}
 				Variables: map[string]ServerVariable{
 				{{/-first}}
 					"{{{name}}}": ServerVariable{
-						Description: "{{{description}}}{{^description}}No description provided{{/description}}",
+						Description: "{{{description}}}",
 						DefaultValue: "{{{defaultValue}}}",
 						{{#enumValues}}
 						{{#-first}}
@@ -150,13 +150,13 @@ func NewConfiguration() *Configuration {
 		{{/-first}}
 				{
 					URL: "{{{url}}}",
-					Description: "{{{description}}}{{^description}}No description provided{{/description}}",
+					Description: "{{{description}}}",
 					{{#variables}}
 					{{#-first}}
 					Variables: map[string]ServerVariable{
 					{{/-first}}
 						"{{{name}}}": ServerVariable{
-							Description: "{{{description}}}{{^description}}No description provided{{/description}}",
+							Description: "{{{description}}}",
 							DefaultValue: "{{{defaultValue}}}",
 							{{#enumValues}}
 							{{#-first}}

@@ -172,7 +172,3 @@ def named($document): . as $ref | $document | getpath($ref | ltrimstr("#/") | sp
        and (.maximum // 9007199254740991) > 2147483647 and (has("format") | not)
     then .format = "int64"
     else . end)
-
-# Each generated file's header carries the document's description: its first paragraph alone keeps
-# it to what the API is, so that a new entry in a changelog there changes no generated file.
-| if (.info.description | type) == "string" then .info.description |= split("\n\n")[0] else . end
