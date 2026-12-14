@@ -556,3 +556,45 @@ func TestAnAnswerWithNoAddressPrintsItAsNull(t *testing.T) {
 		t.Errorf("a session with no embed_url printed as %s", printed)
 	}
 }
+
+func TestAFirstPageReadsWithNoPreviousCursor(t *testing.T) {
+	first := with(t, exampleOf(t, documentOf(t), "listEnvelopes"), func(members map[string]any) {
+		members["previous_cursor"] = nil
+	})
+	transport := &standin.Transport{Answer: standin.Same(http.StatusOK, first)}
+
+	page, _, err := clientOf(t, key, transport).DefaultAPI.ListEnvelopes(context.Background()).Execute()
+
+	if err != nil {
+		t.Fatalf("a first page was refused: %v", err)
+	}
+	if len(page.Data) == 0 {
+		t.Errorf("the first page reads no envelopes")
+	}
+	if page.PreviousCursor.Get() != nil {
+		t.Errorf("a null previous_cursor reads %q", *page.PreviousCursor.Get())
+	}
+}
+
+func TestAReplayedDraftReadsWithNoPrepareURL(t *testing.T) {
+	document := documentOf(t)
+	replayed := with(t, exampleOf(t, document, "createDraft"), func(members map[string]any) {
+		members["prepare_url"] = nil
+	})
+	transport := &standin.Transport{Answer: standin.Same(http.StatusCreated, replayed)}
+
+	draft, _, err := clientOf(t, key, transport).DefaultAPI.CreateDraft(context.Background()).
+		IdempotencyKey("draft-1").
+		CreateDraft(bodyOf[xipsign.CreateDraft](t, requestExampleOf(t, document, "createDraft"))).
+		Execute()
+
+	if err != nil {
+		t.Fatalf("a replayed draft was refused: %v", err)
+	}
+	if draft.ID == "" {
+		t.Errorf("the replayed draft reads no id")
+	}
+	if draft.PrepareURL.Get() != nil {
+		t.Errorf("a null prepare_url reads as an address")
+	}
+}
