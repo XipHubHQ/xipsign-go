@@ -288,10 +288,45 @@ type recorder struct{ given atomic.Int32 }
 // RoundTrip counts the request and answers errRecorded.
 func (r *recorder) RoundTrip(request *http.Request) (*http.Response, error) {
 	r.given.Add(1)
+	return refuse(request)
+}
+
+// refuse closes the request's body, as a transport must, and answers errRecorded.
+func refuse(request *http.Request) (*http.Response, error) {
 	if request.Body != nil {
 		request.Body.Close()
 	}
 	return nil, errRecorded
+}
+
+// funcTransport is a transport made of a func, which Go can't compare.
+type funcTransport func(*http.Request) (*http.Response, error)
+
+// RoundTrip calls the func.
+func (f funcTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
+}
+
+// counting answers a funcTransport that counts each request it is given in given and answers it
+// with errRecorded.
+func counting(given *atomic.Int32) funcTransport {
+	return func(request *http.Request) (*http.Response, error) {
+		given.Add(1)
+		return refuse(request)
+	}
+}
+
+// structTransport is a transport held by value with a func in it, so that Go can't compare it: it
+// counts each request it is given and answers it with errRecorded.
+type structTransport struct {
+	given *atomic.Int32
+	_     func()
+}
+
+// RoundTrip counts the request and answers errRecorded.
+func (s structTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	s.given.Add(1)
+	return refuse(request)
 }
 
 // swapDefaults puts transport in http.DefaultTransport and client in http.DefaultClient, as any
@@ -374,6 +409,31 @@ func TestOverHTTPATransportGivenCarriesTheKey(t *testing.T) {
 	}
 	if heard := here.Heard(); len(heard) != 1 {
 		t.Errorf("a client with no Transport reached the API on this machine %d times, not once", len(heard))
+	}
+}
+
+func TestOverHTTPGosDefaultTransportCarriesNoKeyWhereGoCantCompareIt(t *testing.T) {
+	here := startLocalAPI(t)
+	var global, own atomic.Int32
+	swapDefaults(t, counting(&global), http.DefaultClient)
+
+	if _, _, err := read(t, clientWith(t, xipsign.WithHTTPClient(&http.Client{Transport: http.DefaultTransport}), xipsign.WithBaseURL(here.URL))); err != nil {
+		t.Fatalf("over http with Go's default transport made of a func: %v", err)
+	}
+	if heard := here.Heard(); !reflect.DeepEqual(heard, []string{"Bearer " + key}) {
+		t.Errorf("the API on this machine heard %d requests, not the one with the key", len(heard))
+	}
+	if global.Load() != 0 {
+		t.Errorf("Go's default transport, made of a func, was sent %d requests over http", global.Load())
+	}
+
+	// The other half: a transport of the caller's own, of another type Go can't compare either, is
+	// the caller's, and carries the request.
+	if _, _, err := read(t, clientWith(t, xipsign.WithHTTPClient(&http.Client{Transport: structTransport{given: &own}}), xipsign.WithBaseURL(here.URL))); !errors.Is(err, errRecorded) {
+		t.Errorf("over http with a transport of the caller's own: %v", err)
+	}
+	if own.Load() != 1 {
+		t.Errorf("a transport of the caller's own was sent %d requests, not one", own.Load())
 	}
 }
 

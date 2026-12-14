@@ -123,10 +123,16 @@ func authorized(httpClient *http.Client, base *url.URL, apiKey string) *http.Cli
 	return &sending
 }
 
-// isDefaultTransport reports whether transport is http.DefaultTransport itself. It compares the two
-// only where Go can compare a transport of that type, so that the comparison never panics.
+// isDefaultTransport reports whether transport is http.DefaultTransport itself, comparing the two
+// only where Go can compare the transport given, so that it never panics. A transport Go can't
+// compare, as one made of a func, a map or a slice, or a struct that holds one, is taken as the
+// global where its type is the global's.
 func isDefaultTransport(transport http.RoundTripper) bool {
-	return reflect.ValueOf(transport).Comparable() && transport == http.DefaultTransport
+	global := http.DefaultTransport
+	if transport == nil || global == nil || reflect.TypeOf(transport) != reflect.TypeOf(global) {
+		return false
+	}
+	return !reflect.ValueOf(transport).Comparable() || transport == global
 }
 
 // direct answers a transport of the SDK's own, made for one client with an http base: it asks no
