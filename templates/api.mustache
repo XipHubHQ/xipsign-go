@@ -23,9 +23,12 @@ type {{classname}} interface {
 
 	{{{unescapedNotes}}}
 	{{/notes}}
+	{{#pathParams}}
+	{{#description}}
 
-	@param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}{{#description}}
-	@param {{paramName}} {{{.}}}{{/description}}{{/pathParams}}
+	@param {{paramName}} {{{.}}}
+	{{/description}}
+	{{/pathParams}}
 	{{#isDeprecated}}
 
 	Deprecated
@@ -81,9 +84,12 @@ func (r {{#structPrefix}}{{&classname}}{{/structPrefix}}{{^structPrefix}}Api{{/s
 
 {{{unescapedNotes}}}
 {{/notes}}
+{{#pathParams}}
+{{#description}}
 
- @param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}{{#description}}
- @param {{paramName}} {{{.}}}{{/description}}{{/pathParams}}
+ @param {{paramName}} {{{.}}}
+{{/description}}
+{{/pathParams}}
 {{#isDeprecated}}
 
 Deprecated
