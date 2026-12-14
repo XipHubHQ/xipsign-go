@@ -5,10 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/XipHubHQ/xipsign-go"
@@ -240,6 +245,186 @@ func TestNewLeavesTheClientItIsGivenAsItWas(t *testing.T) {
 	if given.Transport != http.RoundTripper(transport) || given.CheckRedirect != nil {
 		t.Errorf("the client given was changed")
 	}
+}
+
+// localAPI is an API on this machine: an httptest server that answers every request with the
+// document's example envelope and keeps the Authorization each request carried.
+type localAPI struct {
+	*httptest.Server
+	mu    sync.Mutex
+	heard []string
+}
+
+// startLocalAPI starts an API on this machine, which closes when the test ends.
+func startLocalAPI(t *testing.T) *localAPI {
+	t.Helper()
+	envelope := exampleOf(t, documentOf(t), "getEnvelope")
+	here := &localAPI{}
+	here.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		here.mu.Lock()
+		here.heard = append(here.heard, r.Header.Get("Authorization"))
+		here.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, envelope)
+	}))
+	t.Cleanup(here.Close)
+	return here
+}
+
+// Heard answers the Authorization of each request the API on this machine was sent, in its order.
+func (here *localAPI) Heard() []string {
+	here.mu.Lock()
+	defer here.mu.Unlock()
+	return append([]string(nil), here.heard...)
+}
+
+// errRecorded is what a recorder answers each request with.
+var errRecorded = errors.New("the recorder takes no request further")
+
+// recorder is a transport that counts each request it is given and answers it with errRecorded, so
+// that a request that reaches it is seen and goes no further.
+type recorder struct{ given atomic.Int32 }
+
+// RoundTrip counts the request and answers errRecorded.
+func (r *recorder) RoundTrip(request *http.Request) (*http.Response, error) {
+	r.given.Add(1)
+	if request.Body != nil {
+		request.Body.Close()
+	}
+	return nil, errRecorded
+}
+
+// swapDefaults puts transport in http.DefaultTransport and client in http.DefaultClient, as any
+// code in a program can, until the test ends.
+func swapDefaults(t *testing.T, transport http.RoundTripper, client *http.Client) {
+	t.Helper()
+	savedTransport, savedClient := http.DefaultTransport, http.DefaultClient
+	http.DefaultTransport, http.DefaultClient = transport, client
+	t.Cleanup(func() { http.DefaultTransport, http.DefaultClient = savedTransport, savedClient })
+}
+
+// clientWith answers a client of the test's key, made with options alone.
+func clientWith(t *testing.T, options ...xipsign.Option) *xipsign.APIClient {
+	t.Helper()
+	client, err := xipsign.New(key, options...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+func TestOverHTTPNoneOfGosDefaultsCarriesTheKey(t *testing.T) {
+	here := startLocalAPI(t)
+	transport, client := &recorder{}, &recorder{}
+	swapDefaults(t, transport, &http.Client{Transport: client})
+
+	for name, given := range map[string][]xipsign.Option{
+		"no client":                         nil,
+		"a client with no Transport":        {xipsign.WithHTTPClient(&http.Client{})},
+		"http.DefaultClient":                {xipsign.WithHTTPClient(http.DefaultClient)},
+		"a client of http.DefaultTransport": {xipsign.WithHTTPClient(&http.Client{Transport: http.DefaultTransport})},
+	} {
+		before := len(here.Heard())
+		if _, _, err := read(t, clientWith(t, append(given, xipsign.WithBaseURL(here.URL))...)); err != nil {
+			t.Fatalf("over http with %s: %v", name, err)
+		}
+		if heard := here.Heard()[before:]; !reflect.DeepEqual(heard, []string{"Bearer " + key}) {
+			t.Errorf("over http with %s, the API on this machine heard %d requests, not the one with the key", name, len(heard))
+		}
+	}
+	if transport.given.Load() != 0 || client.given.Load() != 0 {
+		t.Errorf("over http, Go's default transport was sent %d requests and its default client %d", transport.given.Load(), client.given.Load())
+	}
+
+	// The other half: over https, as before, a client with no Transport sends through
+	// http.DefaultTransport, and no client given through a copy of http.DefaultClient, so each
+	// recorder sees the one request that reaches it.
+	for name, given := range map[string][]xipsign.Option{
+		"no client":                  nil,
+		"a client with no Transport": {xipsign.WithHTTPClient(&http.Client{})},
+	} {
+		if _, _, err := read(t, clientWith(t, given...)); !errors.Is(err, errRecorded) {
+			t.Errorf("over https with %s: %v", name, err)
+		}
+	}
+	if transport.given.Load() != 1 || client.given.Load() != 1 {
+		t.Errorf("over https, Go's default transport was sent %d requests and its default client %d, not one each", transport.given.Load(), client.given.Load())
+	}
+}
+
+func TestOverHTTPATransportGivenCarriesTheKey(t *testing.T) {
+	here := startLocalAPI(t)
+	transport := answeringEnvelope(t)
+
+	if _, _, err := read(t, clientOf(t, key, transport, xipsign.WithBaseURL(here.URL))); err != nil {
+		t.Fatal(err)
+	}
+	requests := transport.Requests()
+	if len(requests) != 1 || requests[0].Header.Get("Authorization") != "Bearer "+key {
+		t.Errorf("the Transport given was sent %d requests, not the one with the key", len(requests))
+	}
+
+	// The other half: the API on this machine heard none of it, and hears the request of a client
+	// with no Transport.
+	if heard := here.Heard(); len(heard) != 0 {
+		t.Errorf("the API on this machine heard %d requests the Transport given should have carried", len(heard))
+	}
+	if _, _, err := read(t, clientWith(t, xipsign.WithHTTPClient(&http.Client{}), xipsign.WithBaseURL(here.URL))); err != nil {
+		t.Fatal(err)
+	}
+	if heard := here.Heard(); len(heard) != 1 {
+		t.Errorf("a client with no Transport reached the API on this machine %d times, not once", len(heard))
+	}
+}
+
+func TestOverHTTPLocalhostIsLookedUpByAResolverOfTheSDKsOwn(t *testing.T) {
+	here := startLocalAPI(t)
+	_, port, err := net.SplitHostPort(here.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := net.JoinHostPort("localhost", port)
+	client := clientWith(t, xipsign.WithBaseURL("http://"+address))
+	transport, ok := xipsign.SendsThrough(client).(*http.Transport)
+	if !ok || transport.Proxy != nil {
+		t.Fatalf("over http the client sends through a %T, not a transport of the SDK's own that asks no proxy", xipsign.SendsThrough(client))
+	}
+
+	// net.DefaultResolver set to nil, which no lookup that reads it survives, so that a lookup of
+	// localhost that reads it fails, whatever the machine's hosts file holds.
+	saved := net.DefaultResolver
+	net.DefaultResolver = nil
+	t.Cleanup(func() { net.DefaultResolver = saved })
+
+	// The other half: a dialer of Go's own reads net.DefaultResolver, and here can't reach localhost.
+	if dials((&net.Dialer{}).DialContext, address) {
+		t.Fatal("a dialer of Go's own reached localhost with net.DefaultResolver nil, so this spec can't see a lookup that reads it")
+	}
+	if !dials(transport.DialContext, address) {
+		t.Fatal("the SDK's own transport couldn't reach localhost with net.DefaultResolver nil")
+	}
+	if _, _, err := read(t, client); err != nil {
+		t.Fatalf("a request over http to localhost answered %v", err)
+	}
+	if heard := here.Heard(); !reflect.DeepEqual(heard, []string{"Bearer " + key}) {
+		t.Errorf("the API on this machine heard %d requests, not the one with the key", len(heard))
+	}
+}
+
+// dials reports whether dial connects to address over TCP, a dial that panics counting as one that
+// doesn't.
+func dials(dial func(ctx context.Context, network, address string) (net.Conn, error), address string) (connected bool) {
+	defer func() {
+		if recover() != nil {
+			connected = false
+		}
+	}()
+	conn, err := dial(context.Background(), "tcp", address)
+	if err != nil {
+		return false
+	}
+	conn.Close()
+	return true
 }
 
 func TestARedirectIsAnsweredAsItsStatusAndNotFollowed(t *testing.T) {

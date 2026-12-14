@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 	"time"
 )
@@ -27,8 +28,9 @@ func WithBaseURL(baseURL string) Option {
 	}
 }
 
-// WithHTTPClient names the client each request is sent with: http.DefaultClient unless you give
-// one. The SDK sends with a copy of it, which follows no redirect.
+// WithHTTPClient names the client each request is sent with. The SDK sends with a copy of it, which
+// follows no redirect. Given none, it sends over https with a copy of http.DefaultClient, and over
+// http on localhost with a client and a transport of its own, as New says.
 func WithHTTPClient(httpClient *http.Client) Option {
 	return func(cfg *Configuration) {
 		cfg.HTTPClient = httpClient
@@ -41,6 +43,13 @@ func WithHTTPClient(httpClient *http.Client) Option {
 // it holds shows none, and a redirect is answered rather than followed, so that the key goes to the
 // API alone. A key that is empty or only spaces, or that holds a character a header can't carry, is
 // refused with ErrNoAPIKey.
+//
+// Over http on localhost, where the key goes in the clear, the client reads none of Go's defaults,
+// which any code in your program can change. With no client given, or with http.DefaultClient, it
+// sends with a client of its own; with a client whose Transport is nil or is http.DefaultTransport,
+// it sends with a copy of that client whose transport is its own. That transport asks no proxy, and
+// it looks a name up with a resolver of its own, not net.DefaultResolver. A Transport you make is
+// yours, and the client sends through it as you made it.
 func New(apiKey string, options ...Option) (*APIClient, error) {
 	if !sendable(apiKey) {
 		return nil, ErrNoAPIKey
@@ -83,14 +92,24 @@ func sendable(apiKey string) bool {
 }
 
 // authorized answers a copy of httpClient that sends the key with each request to base's scheme and
-// host, and follows no redirect.
+// host, and follows no redirect. Over http it reads neither http.DefaultClient nor
+// http.DefaultTransport, and it sends through a transport of its own where httpClient has none of
+// its own, as New says.
 func authorized(httpClient *http.Client, base *url.URL, apiKey string) *http.Client {
-	if httpClient == nil {
-		httpClient = http.DefaultClient
+	plain := base.Scheme == "http"
+	if plain && httpClient == http.DefaultClient {
+		httpClient = nil
 	}
-	sending := *httpClient
+	var sending http.Client
+	if httpClient != nil {
+		sending = *httpClient
+	} else if !plain {
+		sending = *http.DefaultClient
+	}
 	next := sending.Transport
-	if next == nil {
+	if plain && (next == nil || isDefaultTransport(next)) {
+		next = direct()
+	} else if next == nil {
 		next = http.DefaultTransport
 	}
 	sending.Transport = &bearer{
@@ -102,6 +121,24 @@ func authorized(httpClient *http.Client, base *url.URL, apiKey string) *http.Cli
 	}
 	sending.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &sending
+}
+
+// isDefaultTransport reports whether transport is http.DefaultTransport itself. It compares the two
+// only where Go can compare a transport of that type, so that the comparison never panics.
+func isDefaultTransport(transport http.RoundTripper) bool {
+	return reflect.ValueOf(transport).Comparable() && transport == http.DefaultTransport
+}
+
+// direct answers a transport of the SDK's own, made for one client with an http base: it asks no
+// proxy, and its dialer looks a name up with a resolver of its own, not net.DefaultResolver, which
+// any code in the program can replace.
+func direct() *http.Transport {
+	dialer := &net.Dialer{Timeout: directDialTimeout, Resolver: &net.Resolver{}}
+	return &http.Transport{
+		Proxy:           nil,
+		DialContext:     dialer.DialContext,
+		IdleConnTimeout: directIdleTimeout,
+	}
 }
 
 // bearer is the http.RoundTripper that adds the key to a request for the API.
