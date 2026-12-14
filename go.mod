@@ -1,3 +1,3 @@
 module github.com/XipHubHQ/xipsign-go
 
-go 1.23
+go 1.24
