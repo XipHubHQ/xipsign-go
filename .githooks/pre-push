@@ -15,9 +15,10 @@
 # review first, in a pull request of its own merged to main, and the push that was refused goes once main has been
 # fetched.
 #
-# The one push with no main to read them from is the push that creates it. It carries main alone, and since no
-# earlier commit of the remote's holds the two files, it reads them from the commit it puts on main. Every commit
-# it carries is scanned all the same, and the allow-list is read again by its content alone, below.
+# The one push with no main to read them from is the push that creates it, and it carries main alone. There's no
+# allow-list or pin, so the push is scanned by gitleaks' own rules alone, with nothing allowed, and the working
+# copy's .gitleaks-version stands in as the pin, since a pin allows nothing. No push is then scanned under an
+# allow-list its own commits wrote. The push says so.
 #
 # gitleaks' own rules skip every path that holds gitleaks.toml, so each such file a pushed commit adds or changes
 # is scanned again by its content alone, under a neutral name, with gitleaks' own rules and none of the
@@ -97,12 +98,17 @@ else
     first=$local_oid
   done < "$pushed"
   [ -n "$first" ] || exit 0
-  git cat-file blob "$first:.gitleaks.toml" > "$config" 2> /dev/null &&
-    git cat-file blob "$first:.gitleaks-version" > "$pin" 2> /dev/null || {
-    say "the commit this push puts on $remote's main holds no .gitleaks.toml and .gitleaks-version that can be read, so nothing was scanned and the push is refused."
+  # The remote has no main yet, so there's no allow-list or pin. Nothing is allowed, then: gitleaks' own rules alone
+  # scan the push, never the working copy's .gitleaks.toml or the one its commit holds, which a commit could write to
+  # pass its own key. The working copy's .gitleaks-version, a plain file and never a link, stands in as the pin, since
+  # a pin allows nothing.
+  say "$remote has no main yet: this push creates it, so gitleaks' own rules alone scan it, with nothing allowed, and the working copy's .gitleaks-version is the pin."
+  if [ ! -f "$root/.gitleaks-version" ] || [ -L "$root/.gitleaks-version" ]; then
+    say "the working copy holds no .gitleaks-version as a plain file, so nothing was scanned and the push is refused."
     exit 1
-  }
-  say "$remote has no main yet: this push creates it, scanned by the allow-list and the pin its own commit holds"
+  fi
+  printf '[extend]\nuseDefault = true\n' > "$config" && cp "$root/.gitleaks-version" "$pin" ||
+    { say "no temporary files for the scan, so the push is refused."; exit 1; }
 fi
 
 # gitleaks reads a .gitleaksignore at the scan's source, the root, whatever --gitleaks-ignore-path names, and
