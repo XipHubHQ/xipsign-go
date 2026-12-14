@@ -46,7 +46,7 @@ func main() {
 				Email: "jordan.reyes@example.com",
 				Role:  xipsign.PtrString("signer"),
 			}},
-			ExpiresAt: time.Date(2027, time.January, 9, 14, 2, 11, 0, time.UTC),
+			ExpiresAt: time.Now().Add(30 * 24 * time.Hour),
 		}).
 		Execute()
 	if err != nil {
