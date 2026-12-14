@@ -17,7 +17,6 @@ import (
 // checks if the DraftCreated type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &DraftCreated{}
 
-// DraftCreated struct for DraftCreated
 type DraftCreated struct {
 	ID                   string         `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	PrepareURL           NullableString `json:"prepare_url"`
@@ -29,8 +28,7 @@ type _DraftCreated DraftCreated
 
 // NewDraftCreated instantiates a new DraftCreated object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewDraftCreated(iD string, prepareURL NullableString, expiresAt time.Time) *DraftCreated {
 	this := DraftCreated{}
 	this.ID = iD
@@ -40,8 +38,7 @@ func NewDraftCreated(iD string, prepareURL NullableString, expiresAt time.Time) 
 }
 
 // NewDraftCreatedWithDefaults instantiates a new DraftCreated object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewDraftCreatedWithDefaults() *DraftCreated {
 	this := DraftCreated{}
 	return &this

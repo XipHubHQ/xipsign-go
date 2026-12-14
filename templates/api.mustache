@@ -24,9 +24,8 @@ type {{classname}} interface {
 	{{{unescapedNotes}}}
 	{{/notes}}
 
-	@param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}
-	@param {{paramName}}{{#description}} {{{.}}}{{/description}}{{/pathParams}}
-	@return {{#structPrefix}}{{&classname}}{{/structPrefix}}{{^structPrefix}}Api{{/structPrefix}}{{operationId}}Request
+	@param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}{{#description}}
+	@param {{paramName}} {{{.}}}{{/description}}{{/pathParams}}
 	{{#isDeprecated}}
 
 	Deprecated
@@ -34,8 +33,7 @@ type {{classname}} interface {
 	*/
 	{{{nickname}}}(ctx context.Context{{#pathParams}}, {{paramName}} {{{dataType}}}{{/pathParams}}) {{#structPrefix}}{{&classname}}{{/structPrefix}}{{^structPrefix}}Api{{/structPrefix}}{{operationId}}Request
 
-	// {{nickname}}Execute executes the request{{#returnType}}
-	//  @return {{{.}}}{{/returnType}}
+	// {{nickname}}Execute executes the request
 	{{#isDeprecated}}
 	// Deprecated
 	{{/isDeprecated}}
@@ -44,7 +42,6 @@ type {{classname}} interface {
 }
 {{/generateInterfaces}}
 
-// {{classname}}Service {{classname}} service
 type {{classname}}Service service
 {{#operation}}
 
@@ -85,9 +82,8 @@ func (r {{#structPrefix}}{{&classname}}{{/structPrefix}}{{^structPrefix}}Api{{/s
 {{{unescapedNotes}}}
 {{/notes}}
 
- @param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}
- @param {{paramName}}{{#description}} {{{.}}}{{/description}}{{/pathParams}}
- @return {{#structPrefix}}{{&classname}}{{/structPrefix}}{{^structPrefix}}Api{{/structPrefix}}{{operationId}}Request
+ @param ctx context.Context - for logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().{{#pathParams}}{{#description}}
+ @param {{paramName}} {{{.}}}{{/description}}{{/pathParams}}
 {{#isDeprecated}}
 
 Deprecated
@@ -103,8 +99,7 @@ func (a *{{{classname}}}Service) {{{nickname}}}(ctx context.Context{{#pathParams
 	}
 }
 
-// Execute executes the request{{#returnType}}
-//  @return {{{.}}}{{/returnType}}
+// Execute executes the request
 {{#isDeprecated}}
 // Deprecated
 {{/isDeprecated}}

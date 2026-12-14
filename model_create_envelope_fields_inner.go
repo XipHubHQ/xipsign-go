@@ -16,7 +16,6 @@ import (
 // checks if the CreateEnvelopeFieldsInner type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateEnvelopeFieldsInner{}
 
-// CreateEnvelopeFieldsInner struct for CreateEnvelopeFieldsInner
 type CreateEnvelopeFieldsInner struct {
 	Kind                 string      `json:"kind"`
 	Recipient            int64       `json:"recipient"`
@@ -34,8 +33,7 @@ type _CreateEnvelopeFieldsInner CreateEnvelopeFieldsInner
 
 // NewCreateEnvelopeFieldsInner instantiates a new CreateEnvelopeFieldsInner object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateEnvelopeFieldsInner(kind string, recipient int64, document int64, page int64, x int64, y int64, width int64, height int64) *CreateEnvelopeFieldsInner {
 	this := CreateEnvelopeFieldsInner{}
 	this.Kind = kind
@@ -50,8 +48,7 @@ func NewCreateEnvelopeFieldsInner(kind string, recipient int64, document int64, 
 }
 
 // NewCreateEnvelopeFieldsInnerWithDefaults instantiates a new CreateEnvelopeFieldsInner object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateEnvelopeFieldsInnerWithDefaults() *CreateEnvelopeFieldsInner {
 	this := CreateEnvelopeFieldsInner{}
 	return &this

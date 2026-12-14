@@ -17,7 +17,6 @@ import (
 // checks if the WebhookEvent type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &WebhookEvent{}
 
-// WebhookEvent struct for WebhookEvent
 type WebhookEvent struct {
 	ID                   string    `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	Type                 string    `json:"type"`
@@ -31,8 +30,7 @@ type _WebhookEvent WebhookEvent
 
 // NewWebhookEvent instantiates a new WebhookEvent object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewWebhookEvent(iD string, type_ string, aPIVersion string, createdAt time.Time, data Envelope) *WebhookEvent {
 	this := WebhookEvent{}
 	this.ID = iD
@@ -44,8 +42,7 @@ func NewWebhookEvent(iD string, type_ string, aPIVersion string, createdAt time.
 }
 
 // NewWebhookEventWithDefaults instantiates a new WebhookEvent object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewWebhookEventWithDefaults() *WebhookEvent {
 	this := WebhookEvent{}
 	return &this

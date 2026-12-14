@@ -1,7 +1,8 @@
 # Third-party notices
 
-`templates/api.mustache`, `templates/client.mustache`, `templates/configuration.mustache` and
-`templates/partial_header.mustache` are openapi-generator 7.17.0's Go templates, changed.
+`templates/api.mustache`, `templates/client.mustache`, `templates/configuration.mustache`,
+`templates/model_simple.mustache`, `templates/partial_header.mustache` and
+`templates/response.mustache` are openapi-generator 7.17.0's Go templates, changed.
 `scripts/generate.sh` writes the SDK's client from them and from the generator's other templates.
 openapi-generator comes under its own license:
 

@@ -16,7 +16,6 @@ import (
 // checks if the APIErrorObject type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &APIErrorObject{}
 
-// APIErrorObject struct for APIErrorObject
 type APIErrorObject struct {
 	Code                 string      `json:"code"`
 	Message              string      `json:"message"`
@@ -30,8 +29,7 @@ type _APIErrorObject APIErrorObject
 
 // NewAPIErrorObject instantiates a new APIErrorObject object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewAPIErrorObject(code string, message string, requestID string) *APIErrorObject {
 	this := APIErrorObject{}
 	this.Code = code
@@ -41,8 +39,7 @@ func NewAPIErrorObject(code string, message string, requestID string) *APIErrorO
 }
 
 // NewAPIErrorObjectWithDefaults instantiates a new APIErrorObject object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewAPIErrorObjectWithDefaults() *APIErrorObject {
 	this := APIErrorObject{}
 	return &this

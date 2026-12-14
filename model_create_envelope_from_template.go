@@ -17,7 +17,6 @@ import (
 // checks if the CreateEnvelopeFromTemplate type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateEnvelopeFromTemplate{}
 
-// CreateEnvelopeFromTemplate struct for CreateEnvelopeFromTemplate
 type CreateEnvelopeFromTemplate struct {
 	Title                string                                      `json:"title"`
 	Recipients           []CreateEnvelopeFromTemplateRecipientsInner `json:"recipients"`
@@ -29,8 +28,7 @@ type _CreateEnvelopeFromTemplate CreateEnvelopeFromTemplate
 
 // NewCreateEnvelopeFromTemplate instantiates a new CreateEnvelopeFromTemplate object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateEnvelopeFromTemplate(title string, recipients []CreateEnvelopeFromTemplateRecipientsInner, expiresAt time.Time) *CreateEnvelopeFromTemplate {
 	this := CreateEnvelopeFromTemplate{}
 	this.Title = title
@@ -40,8 +38,7 @@ func NewCreateEnvelopeFromTemplate(title string, recipients []CreateEnvelopeFrom
 }
 
 // NewCreateEnvelopeFromTemplateWithDefaults instantiates a new CreateEnvelopeFromTemplate object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateEnvelopeFromTemplateWithDefaults() *CreateEnvelopeFromTemplate {
 	this := CreateEnvelopeFromTemplate{}
 	return &this

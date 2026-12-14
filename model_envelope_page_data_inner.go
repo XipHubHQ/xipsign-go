@@ -17,7 +17,6 @@ import (
 // checks if the EnvelopePageDataInner type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &EnvelopePageDataInner{}
 
-// EnvelopePageDataInner struct for EnvelopePageDataInner
 type EnvelopePageDataInner struct {
 	ID                   string         `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	Title                string         `json:"title"`
@@ -34,8 +33,7 @@ type _EnvelopePageDataInner EnvelopePageDataInner
 
 // NewEnvelopePageDataInner instantiates a new EnvelopePageDataInner object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewEnvelopePageDataInner(iD string, title string, status string, recipients []string, waitingOn []string, declinedBy NullableString, updatedAt time.Time, state string) *EnvelopePageDataInner {
 	this := EnvelopePageDataInner{}
 	this.ID = iD
@@ -50,8 +48,7 @@ func NewEnvelopePageDataInner(iD string, title string, status string, recipients
 }
 
 // NewEnvelopePageDataInnerWithDefaults instantiates a new EnvelopePageDataInner object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewEnvelopePageDataInnerWithDefaults() *EnvelopePageDataInner {
 	this := EnvelopePageDataInner{}
 	return &this

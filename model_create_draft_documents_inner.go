@@ -16,7 +16,6 @@ import (
 // checks if the CreateDraftDocumentsInner type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateDraftDocumentsInner{}
 
-// CreateDraftDocumentsInner struct for CreateDraftDocumentsInner
 type CreateDraftDocumentsInner struct {
 	Name                 string `json:"name"`
 	URL                  string `json:"url"`
@@ -29,8 +28,7 @@ type _CreateDraftDocumentsInner CreateDraftDocumentsInner
 
 // NewCreateDraftDocumentsInner instantiates a new CreateDraftDocumentsInner object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateDraftDocumentsInner(name string, uRL string, sHA256 string, origin string) *CreateDraftDocumentsInner {
 	this := CreateDraftDocumentsInner{}
 	this.Name = name
@@ -41,8 +39,7 @@ func NewCreateDraftDocumentsInner(name string, uRL string, sHA256 string, origin
 }
 
 // NewCreateDraftDocumentsInnerWithDefaults instantiates a new CreateDraftDocumentsInner object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateDraftDocumentsInnerWithDefaults() *CreateDraftDocumentsInner {
 	this := CreateDraftDocumentsInner{}
 	return &this

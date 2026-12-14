@@ -16,7 +16,6 @@ import (
 // checks if the CreateDraft type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateDraft{}
 
-// CreateDraft struct for CreateDraft
 type CreateDraft struct {
 	SenderEmail          string                      `json:"sender_email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	Documents            []CreateDraftDocumentsInner `json:"documents"`
@@ -27,8 +26,7 @@ type _CreateDraft CreateDraft
 
 // NewCreateDraft instantiates a new CreateDraft object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateDraft(senderEmail string, documents []CreateDraftDocumentsInner) *CreateDraft {
 	this := CreateDraft{}
 	this.SenderEmail = senderEmail
@@ -37,8 +35,7 @@ func NewCreateDraft(senderEmail string, documents []CreateDraftDocumentsInner) *
 }
 
 // NewCreateDraftWithDefaults instantiates a new CreateDraft object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateDraftWithDefaults() *CreateDraft {
 	this := CreateDraft{}
 	return &this

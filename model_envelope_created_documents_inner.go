@@ -16,7 +16,6 @@ import (
 // checks if the EnvelopeCreatedDocumentsInner type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &EnvelopeCreatedDocumentsInner{}
 
-// EnvelopeCreatedDocumentsInner struct for EnvelopeCreatedDocumentsInner
 type EnvelopeCreatedDocumentsInner struct {
 	ID                   string `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	Name                 string `json:"name"`
@@ -30,8 +29,7 @@ type _EnvelopeCreatedDocumentsInner EnvelopeCreatedDocumentsInner
 
 // NewEnvelopeCreatedDocumentsInner instantiates a new EnvelopeCreatedDocumentsInner object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewEnvelopeCreatedDocumentsInner(iD string, name string, contentType string, sizeBytes int64, sHA256 string) *EnvelopeCreatedDocumentsInner {
 	this := EnvelopeCreatedDocumentsInner{}
 	this.ID = iD
@@ -43,8 +41,7 @@ func NewEnvelopeCreatedDocumentsInner(iD string, name string, contentType string
 }
 
 // NewEnvelopeCreatedDocumentsInnerWithDefaults instantiates a new EnvelopeCreatedDocumentsInner object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewEnvelopeCreatedDocumentsInnerWithDefaults() *EnvelopeCreatedDocumentsInner {
 	this := EnvelopeCreatedDocumentsInner{}
 	return &this

@@ -16,7 +16,6 @@ import (
 // checks if the CreateEnvelopeFromTemplateRecipientsInner type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateEnvelopeFromTemplateRecipientsInner{}
 
-// CreateEnvelopeFromTemplateRecipientsInner struct for CreateEnvelopeFromTemplateRecipientsInner
 type CreateEnvelopeFromTemplateRecipientsInner struct {
 	Name                 string `json:"name"`
 	Email                string `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
@@ -27,8 +26,7 @@ type _CreateEnvelopeFromTemplateRecipientsInner CreateEnvelopeFromTemplateRecipi
 
 // NewCreateEnvelopeFromTemplateRecipientsInner instantiates a new CreateEnvelopeFromTemplateRecipientsInner object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateEnvelopeFromTemplateRecipientsInner(name string, email string) *CreateEnvelopeFromTemplateRecipientsInner {
 	this := CreateEnvelopeFromTemplateRecipientsInner{}
 	this.Name = name
@@ -37,8 +35,7 @@ func NewCreateEnvelopeFromTemplateRecipientsInner(name string, email string) *Cr
 }
 
 // NewCreateEnvelopeFromTemplateRecipientsInnerWithDefaults instantiates a new CreateEnvelopeFromTemplateRecipientsInner object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateEnvelopeFromTemplateRecipientsInnerWithDefaults() *CreateEnvelopeFromTemplateRecipientsInner {
 	this := CreateEnvelopeFromTemplateRecipientsInner{}
 	return &this

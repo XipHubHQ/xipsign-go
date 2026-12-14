@@ -17,7 +17,6 @@ import (
 // checks if the EnvelopeVoided type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &EnvelopeVoided{}
 
-// EnvelopeVoided struct for EnvelopeVoided
 type EnvelopeVoided struct {
 	ID                   string    `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	Status               string    `json:"status"`
@@ -29,8 +28,7 @@ type _EnvelopeVoided EnvelopeVoided
 
 // NewEnvelopeVoided instantiates a new EnvelopeVoided object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewEnvelopeVoided(iD string, status string, voidedAt time.Time) *EnvelopeVoided {
 	this := EnvelopeVoided{}
 	this.ID = iD
@@ -40,8 +38,7 @@ func NewEnvelopeVoided(iD string, status string, voidedAt time.Time) *EnvelopeVo
 }
 
 // NewEnvelopeVoidedWithDefaults instantiates a new EnvelopeVoided object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewEnvelopeVoidedWithDefaults() *EnvelopeVoided {
 	this := EnvelopeVoided{}
 	return &this

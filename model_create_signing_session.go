@@ -16,7 +16,6 @@ import (
 // checks if the CreateSigningSession type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &CreateSigningSession{}
 
-// CreateSigningSession struct for CreateSigningSession
 type CreateSigningSession struct {
 	RecipientID          string `json:"recipient_id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	Origin               string `json:"origin"`
@@ -27,8 +26,7 @@ type _CreateSigningSession CreateSigningSession
 
 // NewCreateSigningSession instantiates a new CreateSigningSession object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewCreateSigningSession(recipientID string, origin string) *CreateSigningSession {
 	this := CreateSigningSession{}
 	this.RecipientID = recipientID
@@ -37,8 +35,7 @@ func NewCreateSigningSession(recipientID string, origin string) *CreateSigningSe
 }
 
 // NewCreateSigningSessionWithDefaults instantiates a new CreateSigningSession object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewCreateSigningSessionWithDefaults() *CreateSigningSession {
 	this := CreateSigningSession{}
 	return &this

@@ -16,7 +16,6 @@ import (
 // checks if the ConvertDocument type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &ConvertDocument{}
 
-// ConvertDocument struct for ConvertDocument
 type ConvertDocument struct {
 	Name                 string `json:"name"`
 	ContentBase64        string `json:"content_base64" validate:"regexp=^$|^(?:[0-9a-zA-Z+\\/]{4})*(?:(?:[0-9a-zA-Z+\\/]{2}==)|(?:[0-9a-zA-Z+\\/]{3}=))?$"`
@@ -27,8 +26,7 @@ type _ConvertDocument ConvertDocument
 
 // NewConvertDocument instantiates a new ConvertDocument object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewConvertDocument(name string, contentBase64 string) *ConvertDocument {
 	this := ConvertDocument{}
 	this.Name = name
@@ -37,8 +35,7 @@ func NewConvertDocument(name string, contentBase64 string) *ConvertDocument {
 }
 
 // NewConvertDocumentWithDefaults instantiates a new ConvertDocument object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewConvertDocumentWithDefaults() *ConvertDocument {
 	this := ConvertDocument{}
 	return &this

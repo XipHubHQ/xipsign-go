@@ -16,7 +16,6 @@ import (
 // checks if the ConvertedDocument type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &ConvertedDocument{}
 
-// ConvertedDocument struct for ConvertedDocument
 type ConvertedDocument struct {
 	Name                 string `json:"name"`
 	ContentType          string `json:"content_type"`
@@ -28,8 +27,7 @@ type _ConvertedDocument ConvertedDocument
 
 // NewConvertedDocument instantiates a new ConvertedDocument object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewConvertedDocument(name string, contentType string, contentBase64 string) *ConvertedDocument {
 	this := ConvertedDocument{}
 	this.Name = name
@@ -39,8 +37,7 @@ func NewConvertedDocument(name string, contentType string, contentBase64 string)
 }
 
 // NewConvertedDocumentWithDefaults instantiates a new ConvertedDocument object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewConvertedDocumentWithDefaults() *ConvertedDocument {
 	this := ConvertedDocument{}
 	return &this

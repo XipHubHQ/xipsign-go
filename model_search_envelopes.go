@@ -16,7 +16,6 @@ import (
 // checks if the SearchEnvelopes type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &SearchEnvelopes{}
 
-// SearchEnvelopes struct for SearchEnvelopes
 type SearchEnvelopes struct {
 	Q                    string  `json:"q"`
 	State                *string `json:"state,omitempty"`
@@ -30,8 +29,7 @@ type _SearchEnvelopes SearchEnvelopes
 
 // NewSearchEnvelopes instantiates a new SearchEnvelopes object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewSearchEnvelopes(q string) *SearchEnvelopes {
 	this := SearchEnvelopes{}
 	this.Q = q
@@ -41,8 +39,7 @@ func NewSearchEnvelopes(q string) *SearchEnvelopes {
 }
 
 // NewSearchEnvelopesWithDefaults instantiates a new SearchEnvelopes object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewSearchEnvelopesWithDefaults() *SearchEnvelopes {
 	this := SearchEnvelopes{}
 	var limit int32 = 20

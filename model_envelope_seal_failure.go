@@ -17,7 +17,6 @@ import (
 // checks if the EnvelopeSealFailure type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &EnvelopeSealFailure{}
 
-// EnvelopeSealFailure struct for EnvelopeSealFailure
 type EnvelopeSealFailure struct {
 	Code                 string    `json:"code"`
 	FailedAt             time.Time `json:"failed_at" validate:"regexp=^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z|([+-](?:[01]\\\\d|2[0-3]):[0-5]\\\\d)))$"`
@@ -28,8 +27,7 @@ type _EnvelopeSealFailure EnvelopeSealFailure
 
 // NewEnvelopeSealFailure instantiates a new EnvelopeSealFailure object
 // This constructor will assign default values to properties that have it defined,
-// and makes sure properties required by API are set, but the set of arguments
-// will change when the set of required properties is changed
+// and makes sure properties required by API are set.
 func NewEnvelopeSealFailure(code string, failedAt time.Time) *EnvelopeSealFailure {
 	this := EnvelopeSealFailure{}
 	this.Code = code
@@ -38,8 +36,7 @@ func NewEnvelopeSealFailure(code string, failedAt time.Time) *EnvelopeSealFailur
 }
 
 // NewEnvelopeSealFailureWithDefaults instantiates a new EnvelopeSealFailure object
-// This constructor will only assign default values to properties that have it defined,
-// but it doesn't guarantee that properties required by API are set
+// This constructor will only assign default values to properties that have it defined.
 func NewEnvelopeSealFailureWithDefaults() *EnvelopeSealFailure {
 	this := EnvelopeSealFailure{}
 	return &this
