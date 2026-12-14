@@ -18,7 +18,10 @@
 # The one push with no main to read them from is the push that creates it, and it carries main alone. There's no
 # allow-list or pin, so the push is scanned by gitleaks' own rules alone, with nothing allowed, and the working
 # copy's .gitleaks-version stands in as the pin, since a pin allows nothing. No push is then scanned under an
-# allow-list its own commits wrote. The push says so.
+# allow-list its own commits wrote. The push says so. A find on it can't be allowed, so its refusal says to create
+# main with the key-scan files alone first. Before the scan, the commit that creates main must hold both files, pin
+# the version the working copy pins, and hold an allow-list gitleaks can load, since every later push reads them from
+# main; none of these checks judges what the push carries.
 #
 # gitleaks' own rules skip every path that holds gitleaks.toml, so each such file a pushed commit adds or changes
 # is scanned again by its content alone, under a neutral name, with gitleaks' own rules and none of the
@@ -28,7 +31,8 @@
 # names. The push is refused while a .gitleaksignore is at the root, since gitleaks would read it, and the scan
 # ignores gitleaks:allow comments.
 #
-# Activated by core.hooksPath, which scripts/gates.sh sets.
+# Activated by core.hooksPath, which the prepare step of the install sets, or, in a tree with no install, the clone
+# it is published from.
 
 set -u
 
@@ -66,6 +70,8 @@ plain=$scratch/plain
 commits=$scratch/commits
 paths=$scratch/paths
 messages=$scratch/messages
+# The allow-list the push that creates main puts there, a path on that push alone.
+new_list=
 
 cat > "$pushed" || { say "git gave the hook no refs, so the push is refused."; exit 1; }
 # gitleaks' own rules alone, by a config that extends them and adds nothing: --config comes first in gitleaks'
@@ -98,16 +104,32 @@ else
     first=$local_oid
   done < "$pushed"
   [ -n "$first" ] || exit 0
+  # A find on this push can't be allowed, since no main holds an allow-list yet, so its refusal names the way through.
+  allowing="A find that isn't a key can't be allowed before main exists: create main with a commit of .githooks/pre-push, .gitleaks.toml and .gitleaks-version alone, fetch it, then push the rest, which main's allow-list scans."
   # The remote has no main yet, so there's no allow-list or pin. Nothing is allowed, then: gitleaks' own rules alone
   # scan the push, never the working copy's .gitleaks.toml or the one its commit holds, which a commit could write to
   # pass its own key. The working copy's .gitleaks-version, a plain file and never a link, stands in as the pin, since
-  # a pin allows nothing.
+  # a pin allows nothing. Main must start with what every later push reads from it: both files, the pin the working
+  # copy pins, and an allow-list that loads. These checks judge nothing the push carries.
   say "$remote has no main yet: this push creates it, so gitleaks' own rules alone scan it, with nothing allowed, and the working copy's .gitleaks-version is the pin."
   if [ ! -f "$root/.gitleaks-version" ] || [ -L "$root/.gitleaks-version" ]; then
     say "the working copy holds no .gitleaks-version as a plain file, so nothing was scanned and the push is refused."
     exit 1
   fi
-  printf '[extend]\nuseDefault = true\n' > "$config" && cp "$root/.gitleaks-version" "$pin" ||
+  printf '[extend]\nuseDefault = true\n' > "$config" ||
+    { say "no temporary files for the scan, so the push is refused."; exit 1; }
+  cp "$root/.gitleaks-version" "$pin" 2> /dev/null ||
+    { say "the working copy's .gitleaks-version can't be read, so nothing was scanned and the push is refused."; exit 1; }
+  for file in .gitleaks.toml .gitleaks-version; do
+    [ "$(git cat-file -t "$first:$file" 2> /dev/null)" = blob ] ||
+      { say "the commit that creates main holds no $file as a file, and every later push reads it from main, so the push is refused. Add it to that commit, then push again."; exit 1; }
+  done
+  committed=$(git cat-file blob "$first:.gitleaks-version" | tr -d ' \t\r\n')
+  working=$(tr -d ' \t\r\n' < "$pin")
+  [ "$committed" = "$working" ] ||
+    { say "the commit that creates main pins gitleaks ${committed:-none}, and the working copy pins ${working:-none}, so the push is refused. Commit the working copy's .gitleaks-version, then push again."; exit 1; }
+  new_list=$scratch/new-list.toml
+  git cat-file blob "$first:.gitleaks.toml" > "$new_list" ||
     { say "no temporary files for the scan, so the push is refused."; exit 1; }
 fi
 
@@ -128,6 +150,18 @@ have=${have#v}
 if [ "$have" != "$want" ]; then
   say "gitleaks here is ${have:-of no version}, and the pin is ${want:-none}, so the push is refused. Install gitleaks $want, then push again."
   exit 1
+fi
+
+# The allow-list main will hold is loaded once, by the pinned scanner and with no input: it can hold no find, so it
+# judges nothing this push carries, and a list that won't load is refused before main holds it.
+if [ -n "$new_list" ]; then
+  gitleaks stdin --config "$new_list" --exit-code "$found" --no-banner < /dev/null > "$scratch/loaded" 2>&1
+  code=$?
+  if [ "$code" -ne 0 ]; then
+    cat "$scratch/loaded" >&2
+    say "the .gitleaks.toml of the commit that creates main doesn't load (gitleaks exited $code), and every later push is scanned by it, so the push is refused. Fix it in that commit, then push again."
+    exit 1
+  fi
 fi
 
 # gitleaks by the config named first, reading no .gitleaksignore and no gitleaks:allow comment, each find shown
