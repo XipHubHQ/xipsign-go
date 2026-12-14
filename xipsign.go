@@ -49,7 +49,8 @@ func WithHTTPClient(httpClient *http.Client) Option {
 // sends with a client of its own; with a client whose Transport is nil or is http.DefaultTransport,
 // it sends with a copy of that client whose transport is its own. That transport asks no proxy, and
 // it looks a name up with a resolver of its own, not net.DefaultResolver. A Transport you make is
-// yours, and the client sends through it as you made it.
+// yours, and the client sends through it as you made it, unless it is of http.DefaultTransport's
+// type and Go can't compare it.
 func New(apiKey string, options ...Option) (*APIClient, error) {
 	if !sendable(apiKey) {
 		return nil, ErrNoAPIKey
@@ -93,8 +94,8 @@ func sendable(apiKey string) bool {
 
 // authorized answers a copy of httpClient that sends the key with each request to base's scheme and
 // host, and follows no redirect. Over http it reads neither http.DefaultClient nor
-// http.DefaultTransport, and it sends through a transport of its own where httpClient has none of
-// its own, as New says.
+// http.DefaultTransport, and it sends through a transport of its own where the copy's Transport is
+// nil or is one isDefaultTransport takes as http.DefaultTransport, as New says.
 func authorized(httpClient *http.Client, base *url.URL, apiKey string) *http.Client {
 	plain := base.Scheme == "http"
 	if plain && httpClient == http.DefaultClient {
