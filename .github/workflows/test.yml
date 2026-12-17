@@ -1,0 +1,38 @@
+# The SDK's gate and specs, run on each push to main and on each pull request, and nothing else:
+# scripts/gates.sh, the SDK as openapi.json generates it, failing on any drift, then gofmt, go vet
+# and go build; then the specs. It holds no secret and no environment, and publishes nothing. Each
+# action is pinned by its commit, its version beside it.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Get the generator
+        run: |
+          sh scripts/install-generator.sh "$RUNNER_TEMP/generator"
+          echo "OPENAPI_GENERATOR_JAR=$RUNNER_TEMP/generator/openapi-generator-cli-7.17.0.jar" >> "$GITHUB_ENV"
+      - name: Run the gate
+        run: sh scripts/gates.sh
+      - name: Run the specs
+        run: sh scripts/test.sh

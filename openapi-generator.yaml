@@ -1,0 +1,41 @@
+# openapi-generator 7.17.0's settings for the SDK, which scripts/generate.sh passes it with the
+# document scripts/sdk-document.jq writes and the overrides in templates/. packageVersion and
+# httpUserAgent name each release.
+packageName: xipsign
+packageVersion: 0.1.0
+httpUserAgent: xipsign-go/0.1.0
+gitHost: github.com
+gitUserId: XipHubHQ
+gitRepoId: xipsign-go
+isGoSubmodule: false
+# go.mod is the repository's own: the SDK needs nothing beyond Go's standard library.
+withGoMod: false
+enumClassPrefix: true
+hideGenerationTimestamp: true
+# An answer that gains a member is read, the member kept in AdditionalProperties, rather than
+# refused.
+disallowAdditionalPropertiesIfNotPresent: false
+globalProperties:
+  apiTests: 'false'
+  modelTests: 'false'
+  apiDocs: 'false'
+  modelDocs: 'false'
+# Error isn't an error in Go: the API's refusal is APIError.
+modelNameMappings:
+  Error: APIError
+inlineSchemaNameMappings:
+  Error_error: APIErrorObject
+# Go spells an initialism in one case, as in ID, URL and SHA256.
+nameMappings:
+  api_version: APIVersion
+  embed_url: EmbedURL
+  envelope_id: EnvelopeID
+  id: ID
+  prepare_url: PrepareURL
+  recipient_id: RecipientID
+  request_id: RequestID
+  sha256: SHA256
+  url: URL
+# A path's id is a method's argument, which Go spells id.
+parameterNameMappings:
+  id: id

@@ -1,0 +1,483 @@
+{
+  "about": "The cases a webhook check is held to: Standard Webhooks' v1 signature, base64(HMAC-SHA256(key, id.timestamp.body)), under a secret whsec_<base64 of the key>. Each case gives the secrets, the request's headers and body, now in Unix seconds and the tolerance in seconds where it isn't the default 300; it is taken, answering the event, or refused for the reason given.",
+  "cases": [
+    {
+      "name": "a signature under the secret is taken",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "a body with spaces is taken as it came",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,AoUjAlWKijZ3rcQ4OqX02pkUR1LyyQ5NdOSWZ3Bg5rY="
+      },
+      "body": "{\n  \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\n  \"type\": \"envelope.completed\",\n  \"api_version\": \"2026-09-26\",\n  \"created_at\": \"2026-12-10T21:12:16.000Z\",\n  \"data\": {\n    \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\n    \"title\": \"Closing agreement, 12 Alder Court\",\n    \"status\": \"completed\",\n    \"seal_failure\": null,\n    \"sealed_copy\": {\n      \"size_bytes\": 268944,\n      \"sha256\": \"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\n      \"sealed_at\": \"2026-12-10T21:12:16.000Z\"\n    },\n    \"routing\": \"in_order\",\n    \"created_at\": \"2026-12-10T14:02:11.000Z\",\n    \"expires_at\": \"2027-01-09T14:02:11.000Z\",\n    \"documents\": [\n      {\n        \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\n        \"name\": \"Closing agreement.pdf\",\n        \"content_type\": \"application/pdf\",\n        \"size_bytes\": 214310,\n        \"sha256\": \"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"\n      }\n    ],\n    \"recipients\": [\n      {\n        \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\n        \"order\": 1,\n        \"name\": \"Jordan Reyes\",\n        \"email\": \"jordan.reyes@example.com\",\n        \"role\": \"signer\",\n        \"status\": \"signed\",\n        \"signed_at\": \"2026-12-10T21:12:04.000Z\",\n        \"declined_at\": null,\n        \"decline_reason\": null\n      }\n    ]\n  }\n}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "a signature under the second of two secrets is taken",
+      "secrets": [
+        "whsec_MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
+        "whsec_IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,ADhVN5TU7UXgUMII/vTDt8w0WBIYZuF1a5UHApU0Abk="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "one signature of two that matches is enough",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,UCQxqUhEb9aFWX57ZJGCNzaW4eBjF85uYDsrrbLJRMU= v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "an entry of another version or of no form is passed over",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v2,AAAA nocomma v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "a timestamp at the tolerance's edge before now is taken",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1764999700",
+        "webhook-signature": "v1,0JQ6iF5Q51kpP/DT7VHuvaKh1+8AiVQpPRXrc20Jp6g="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "a timestamp at the tolerance's edge after now is taken",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000300",
+        "webhook-signature": "v1,sraurUKqhjzNso/gGzUteG/D6ULPpk1Mhj6ZJ4USdqA="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "a tolerance given is used",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1764999400",
+        "webhook-signature": "v1,Ckjj2AfjvhjqpWxQ0UNAxJe23UGwQgoJdGtTYboXR2s="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "tolerance_seconds": 600,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "an event of a type made after the check is taken",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,BJawymahJC/dvbty3sHdQMkhOcSkTuxhpplAAQv5Nrc="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.archived\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.archived"
+      }
+    },
+    {
+      "name": "an event that gains members is taken",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,3QbQy2QaUXUXHyy41F75DJxT8F0GDpRKWmf4SEER0sU="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}],\"starred\":true},\"livemode\":false}",
+      "now": 1765000000,
+      "event": {
+        "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+        "type": "envelope.completed"
+      }
+    },
+    {
+      "name": "no secret is refused",
+      "secrets": [],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "secret_invalid"
+    },
+    {
+      "name": "a secret without whsec_ is refused",
+      "secrets": [
+        "ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "secret_invalid"
+    },
+    {
+      "name": "a secret that isn't base64 is refused",
+      "secrets": [
+        "whsec_not base64!"
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "secret_invalid"
+    },
+    {
+      "name": "a secret of no key is refused",
+      "secrets": [
+        "whsec_"
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "secret_invalid"
+    },
+    {
+      "name": "one bad secret of two is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE=",
+        "whsec_"
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "secret_invalid"
+    },
+    {
+      "name": "a tolerance below 0 is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "tolerance_seconds": -1,
+      "reason": "tolerance_invalid"
+    },
+    {
+      "name": "no webhook-id is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "headers_missing"
+    },
+    {
+      "name": "no webhook-timestamp is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "headers_missing"
+    },
+    {
+      "name": "an empty webhook-signature is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": ""
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "headers_missing"
+    },
+    {
+      "name": "a timestamp with a fraction is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000.5",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_invalid"
+    },
+    {
+      "name": "a timestamp below 0 is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "-1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_invalid"
+    },
+    {
+      "name": "a timestamp in milliseconds is past the tolerance",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "a timestamp past every count is past the tolerance",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "9999999999999999999999999999999999999999",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "a timestamp a second past the tolerance before now is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1764999699",
+        "webhook-signature": "v1,5YmDsbZyDGv1ah9bbOrtw0w16gi/7sV9g2zJPLUhkWc="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "a timestamp a second past the tolerance after now is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000301",
+        "webhook-signature": "v1,wdwIJC67tCu2BkAzDgjvbrsOVb8RMHG2o0TkGkkDjro="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "timestamp_outside_tolerance"
+    },
+    {
+      "name": "a body written again is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\n  \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\n  \"type\": \"envelope.completed\",\n  \"api_version\": \"2026-09-26\",\n  \"created_at\": \"2026-12-10T21:12:16.000Z\",\n  \"data\": {\n    \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\n    \"title\": \"Closing agreement, 12 Alder Court\",\n    \"status\": \"completed\",\n    \"seal_failure\": null,\n    \"sealed_copy\": {\n      \"size_bytes\": 268944,\n      \"sha256\": \"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\n      \"sealed_at\": \"2026-12-10T21:12:16.000Z\"\n    },\n    \"routing\": \"in_order\",\n    \"created_at\": \"2026-12-10T14:02:11.000Z\",\n    \"expires_at\": \"2027-01-09T14:02:11.000Z\",\n    \"documents\": [\n      {\n        \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\n        \"name\": \"Closing agreement.pdf\",\n        \"content_type\": \"application/pdf\",\n        \"size_bytes\": 214310,\n        \"sha256\": \"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"\n      }\n    ],\n    \"recipients\": [\n      {\n        \"id\": \"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\n        \"order\": 1,\n        \"name\": \"Jordan Reyes\",\n        \"email\": \"jordan.reyes@example.com\",\n        \"role\": \"signer\",\n        \"status\": \"signed\",\n        \"signed_at\": \"2026-12-10T21:12:04.000Z\",\n        \"declined_at\": null,\n        \"decline_reason\": null\n      }\n    ]\n  }\n}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signature under another secret is refused",
+      "secrets": [
+        "whsec_IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signature of another id is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_33333333333333333333333333",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signature of another timestamp is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1764999999",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signature that isn't base64 is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs"
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signature of another version is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1a,WZb/+A1endCrFXXWvN5eVVxyYNI4MuCUyoGCR/mtwEs="
+      },
+      "body": "{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAF\",\"type\":\"envelope.completed\",\"api_version\":\"2026-09-26\",\"created_at\":\"2026-12-10T21:12:16.000Z\",\"data\":{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAB\",\"title\":\"Closing agreement, 12 Alder Court\",\"status\":\"completed\",\"seal_failure\":null,\"sealed_copy\":{\"size_bytes\":268944,\"sha256\":\"b94cc0acc17748a2b516a645780876841f2cb373d1c575770747a6440770781d\",\"sealed_at\":\"2026-12-10T21:12:16.000Z\"},\"routing\":\"in_order\",\"created_at\":\"2026-12-10T14:02:11.000Z\",\"expires_at\":\"2027-01-09T14:02:11.000Z\",\"documents\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAC\",\"name\":\"Closing agreement.pdf\",\"content_type\":\"application/pdf\",\"size_bytes\":214310,\"sha256\":\"b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d\"}],\"recipients\":[{\"id\":\"01JF8Q4ZK3M7T2V9W5X1YH0RAD\",\"order\":1,\"name\":\"Jordan Reyes\",\"email\":\"jordan.reyes@example.com\",\"role\":\"signer\",\"status\":\"signed\",\"signed_at\":\"2026-12-10T21:12:04.000Z\",\"declined_at\":null,\"decline_reason\":null}]}}",
+      "now": 1765000000,
+      "reason": "signature_mismatch"
+    },
+    {
+      "name": "a signed body that isn't JSON is refused",
+      "secrets": [
+        "whsec_ERERERERERERERERERERERERERERERERERERERERERE="
+      ],
+      "headers": {
+        "webhook-id": "msg_22222222222222222222222222",
+        "webhook-timestamp": "1765000000",
+        "webhook-signature": "v1,ktQ57S29mXDkK/dEyTQ3fhHQIOa9ETP3r6Fhl3I3HHc="
+      },
+      "body": "not json",
+      "now": 1765000000,
+      "reason": "body_invalid"
+    }
+  ]
+}
