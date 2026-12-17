@@ -48,9 +48,7 @@ func WithHTTPClient(httpClient *http.Client) Option {
 // which any code in your program can change. With no client given, or with http.DefaultClient, it
 // sends with a client of its own; with a client whose Transport is nil or is http.DefaultTransport,
 // it sends with a copy of that client whose transport is its own. That transport asks no proxy, and
-// it looks a name up with a resolver of its own, not net.DefaultResolver. A Transport you make is
-// yours, and the client sends through it as you made it, unless it is of http.DefaultTransport's
-// type and Go can't compare it.
+// it looks a name up with a resolver of its own, not net.DefaultResolver.
 func New(apiKey string, options ...Option) (*APIClient, error) {
 	if !sendable(apiKey) {
 		return nil, ErrNoAPIKey
