@@ -17,8 +17,9 @@ import (
 var _ MappedNullable = &CreateEnvelopeFromTemplateRecipientsInner{}
 
 type CreateEnvelopeFromTemplateRecipientsInner struct {
-	Name                 string `json:"name"`
-	Email                string `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
+	Name                 string  `json:"name"`
+	Email                string  `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
+	HostEmail            *string `json:"host_email,omitempty" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -89,6 +90,38 @@ func (o *CreateEnvelopeFromTemplateRecipientsInner) SetEmail(v string) {
 	o.Email = v
 }
 
+// GetHostEmail returns the HostEmail field value if set, zero value otherwise.
+func (o *CreateEnvelopeFromTemplateRecipientsInner) GetHostEmail() string {
+	if o == nil || IsNil(o.HostEmail) {
+		var ret string
+		return ret
+	}
+	return *o.HostEmail
+}
+
+// GetHostEmailOk returns a tuple with the HostEmail field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateEnvelopeFromTemplateRecipientsInner) GetHostEmailOk() (*string, bool) {
+	if o == nil || IsNil(o.HostEmail) {
+		return nil, false
+	}
+	return o.HostEmail, true
+}
+
+// HasHostEmail returns a boolean if a field has been set.
+func (o *CreateEnvelopeFromTemplateRecipientsInner) HasHostEmail() bool {
+	if o != nil && !IsNil(o.HostEmail) {
+		return true
+	}
+
+	return false
+}
+
+// SetHostEmail gets a reference to the given string and assigns it to the HostEmail field.
+func (o *CreateEnvelopeFromTemplateRecipientsInner) SetHostEmail(v string) {
+	o.HostEmail = &v
+}
+
 func (o CreateEnvelopeFromTemplateRecipientsInner) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -101,6 +134,9 @@ func (o CreateEnvelopeFromTemplateRecipientsInner) ToMap() (map[string]interface
 	toSerialize := map[string]interface{}{}
 	toSerialize["name"] = o.Name
 	toSerialize["email"] = o.Email
+	if !IsNil(o.HostEmail) {
+		toSerialize["host_email"] = o.HostEmail
+	}
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -147,6 +183,7 @@ func (o *CreateEnvelopeFromTemplateRecipientsInner) UnmarshalJSON(data []byte) (
 	if err = json.Unmarshal(data, &additionalProperties); err == nil {
 		delete(additionalProperties, "name")
 		delete(additionalProperties, "email")
+		delete(additionalProperties, "host_email")
 		o.AdditionalProperties = additionalProperties
 	}
 

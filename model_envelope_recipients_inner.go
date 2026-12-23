@@ -23,10 +23,14 @@ type EnvelopeRecipientsInner struct {
 	Name                 string         `json:"name"`
 	Email                string         `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	Role                 string         `json:"role"`
+	HostEmail            NullableString `json:"host_email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	Status               string         `json:"status"`
 	SignedAt             NullableTime   `json:"signed_at" validate:"regexp=^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z|([+-](?:[01]\\\\d|2[0-3]):[0-5]\\\\d)))$"`
+	ApprovedAt           NullableTime   `json:"approved_at" validate:"regexp=^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z|([+-](?:[01]\\\\d|2[0-3]):[0-5]\\\\d)))$"`
 	DeclinedAt           NullableTime   `json:"declined_at" validate:"regexp=^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z|([+-](?:[01]\\\\d|2[0-3]):[0-5]\\\\d)))$"`
 	DeclineReason        NullableString `json:"decline_reason"`
+	HandedOffAt          NullableTime   `json:"handed_off_at" validate:"regexp=^(?:(?:\\\\d\\\\d[2468][048]|\\\\d\\\\d[13579][26]|\\\\d\\\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\\\d|30)|(?:02)-(?:0[1-9]|1\\\\d|2[0-8])))T(?:(?:[01]\\\\d|2[0-3]):[0-5]\\\\d:[0-5]\\\\d(?:\\\\.\\\\d+)?(?:Z|([+-](?:[01]\\\\d|2[0-3]):[0-5]\\\\d)))$"`
+	HandedOffTo          NullableString `json:"handed_off_to" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -35,17 +39,21 @@ type _EnvelopeRecipientsInner EnvelopeRecipientsInner
 // NewEnvelopeRecipientsInner instantiates a new EnvelopeRecipientsInner object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set.
-func NewEnvelopeRecipientsInner(iD string, order int64, name string, email string, role string, status string, signedAt NullableTime, declinedAt NullableTime, declineReason NullableString) *EnvelopeRecipientsInner {
+func NewEnvelopeRecipientsInner(iD string, order int64, name string, email string, role string, hostEmail NullableString, status string, signedAt NullableTime, approvedAt NullableTime, declinedAt NullableTime, declineReason NullableString, handedOffAt NullableTime, handedOffTo NullableString) *EnvelopeRecipientsInner {
 	this := EnvelopeRecipientsInner{}
 	this.ID = iD
 	this.Order = order
 	this.Name = name
 	this.Email = email
 	this.Role = role
+	this.HostEmail = hostEmail
 	this.Status = status
 	this.SignedAt = signedAt
+	this.ApprovedAt = approvedAt
 	this.DeclinedAt = declinedAt
 	this.DeclineReason = declineReason
+	this.HandedOffAt = handedOffAt
+	this.HandedOffTo = handedOffTo
 	return &this
 }
 
@@ -176,6 +184,32 @@ func (o *EnvelopeRecipientsInner) SetRole(v string) {
 	o.Role = v
 }
 
+// GetHostEmail returns the HostEmail field value
+// If the value is explicit nil, the zero value for string will be returned
+func (o *EnvelopeRecipientsInner) GetHostEmail() string {
+	if o == nil || o.HostEmail.Get() == nil {
+		var ret string
+		return ret
+	}
+
+	return *o.HostEmail.Get()
+}
+
+// GetHostEmailOk returns a tuple with the HostEmail field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *EnvelopeRecipientsInner) GetHostEmailOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.HostEmail.Get(), o.HostEmail.IsSet()
+}
+
+// SetHostEmail sets field value
+func (o *EnvelopeRecipientsInner) SetHostEmail(v string) {
+	o.HostEmail.Set(&v)
+}
+
 // GetStatus returns the Status field value
 func (o *EnvelopeRecipientsInner) GetStatus() string {
 	if o == nil {
@@ -224,6 +258,32 @@ func (o *EnvelopeRecipientsInner) GetSignedAtOk() (*time.Time, bool) {
 // SetSignedAt sets field value
 func (o *EnvelopeRecipientsInner) SetSignedAt(v time.Time) {
 	o.SignedAt.Set(&v)
+}
+
+// GetApprovedAt returns the ApprovedAt field value
+// If the value is explicit nil, the zero value for time.Time will be returned
+func (o *EnvelopeRecipientsInner) GetApprovedAt() time.Time {
+	if o == nil || o.ApprovedAt.Get() == nil {
+		var ret time.Time
+		return ret
+	}
+
+	return *o.ApprovedAt.Get()
+}
+
+// GetApprovedAtOk returns a tuple with the ApprovedAt field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *EnvelopeRecipientsInner) GetApprovedAtOk() (*time.Time, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.ApprovedAt.Get(), o.ApprovedAt.IsSet()
+}
+
+// SetApprovedAt sets field value
+func (o *EnvelopeRecipientsInner) SetApprovedAt(v time.Time) {
+	o.ApprovedAt.Set(&v)
 }
 
 // GetDeclinedAt returns the DeclinedAt field value
@@ -278,6 +338,58 @@ func (o *EnvelopeRecipientsInner) SetDeclineReason(v string) {
 	o.DeclineReason.Set(&v)
 }
 
+// GetHandedOffAt returns the HandedOffAt field value
+// If the value is explicit nil, the zero value for time.Time will be returned
+func (o *EnvelopeRecipientsInner) GetHandedOffAt() time.Time {
+	if o == nil || o.HandedOffAt.Get() == nil {
+		var ret time.Time
+		return ret
+	}
+
+	return *o.HandedOffAt.Get()
+}
+
+// GetHandedOffAtOk returns a tuple with the HandedOffAt field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *EnvelopeRecipientsInner) GetHandedOffAtOk() (*time.Time, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.HandedOffAt.Get(), o.HandedOffAt.IsSet()
+}
+
+// SetHandedOffAt sets field value
+func (o *EnvelopeRecipientsInner) SetHandedOffAt(v time.Time) {
+	o.HandedOffAt.Set(&v)
+}
+
+// GetHandedOffTo returns the HandedOffTo field value
+// If the value is explicit nil, the zero value for string will be returned
+func (o *EnvelopeRecipientsInner) GetHandedOffTo() string {
+	if o == nil || o.HandedOffTo.Get() == nil {
+		var ret string
+		return ret
+	}
+
+	return *o.HandedOffTo.Get()
+}
+
+// GetHandedOffToOk returns a tuple with the HandedOffTo field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *EnvelopeRecipientsInner) GetHandedOffToOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.HandedOffTo.Get(), o.HandedOffTo.IsSet()
+}
+
+// SetHandedOffTo sets field value
+func (o *EnvelopeRecipientsInner) SetHandedOffTo(v string) {
+	o.HandedOffTo.Set(&v)
+}
+
 func (o EnvelopeRecipientsInner) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -293,10 +405,14 @@ func (o EnvelopeRecipientsInner) ToMap() (map[string]interface{}, error) {
 	toSerialize["name"] = o.Name
 	toSerialize["email"] = o.Email
 	toSerialize["role"] = o.Role
+	toSerialize["host_email"] = o.HostEmail.Get()
 	toSerialize["status"] = o.Status
 	toSerialize["signed_at"] = o.SignedAt.Get()
+	toSerialize["approved_at"] = o.ApprovedAt.Get()
 	toSerialize["declined_at"] = o.DeclinedAt.Get()
 	toSerialize["decline_reason"] = o.DeclineReason.Get()
+	toSerialize["handed_off_at"] = o.HandedOffAt.Get()
+	toSerialize["handed_off_to"] = o.HandedOffTo.Get()
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -315,10 +431,14 @@ func (o *EnvelopeRecipientsInner) UnmarshalJSON(data []byte) (err error) {
 		"name",
 		"email",
 		"role",
+		"host_email",
 		"status",
 		"signed_at",
+		"approved_at",
 		"declined_at",
 		"decline_reason",
+		"handed_off_at",
+		"handed_off_to",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -353,10 +473,14 @@ func (o *EnvelopeRecipientsInner) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "name")
 		delete(additionalProperties, "email")
 		delete(additionalProperties, "role")
+		delete(additionalProperties, "host_email")
 		delete(additionalProperties, "status")
 		delete(additionalProperties, "signed_at")
+		delete(additionalProperties, "approved_at")
 		delete(additionalProperties, "declined_at")
 		delete(additionalProperties, "decline_reason")
+		delete(additionalProperties, "handed_off_at")
+		delete(additionalProperties, "handed_off_to")
 		o.AdditionalProperties = additionalProperties
 	}
 

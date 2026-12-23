@@ -17,16 +17,19 @@ import (
 )
 
 // Each of the SDK's methods sends the request the API's document asks for: its method and path on
-// the document's server, the key as a bearer token, the version, and every parameter and body as
-// the document's schemas take them. The calls are typed by the SDK, so they compile only as the
-// generated code allows, and each request they send is read against the document itself. The
-// stand-in answers each with the document's own example, which the SDK reads.
+// the document's server, the key or access token as a bearer token, the version, and every
+// parameter and body as the document's schemas take them. The calls are typed by the SDK, so they
+// compile only as the generated code allows, and each request they send is read against the
+// document itself. The stand-in answers each with the document's own example, which the SDK reads.
 
 const (
 	exampleID = "01JF8Q4ZK3M7T2V9W5X1YH0RAB"
 	key       = "xipsign_key_test_" + "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
 	location  = "https://files.example.com/sealed?signature=example"
 )
+
+// token is a stand-in for the access token of a connected app, made by repetition.
+var token = "stand-in-" + strings.Repeat("t", 40)
 
 // documentOf reads the API's document, as the repository holds it.
 func documentOf(t *testing.T) *contract.Document {
@@ -38,11 +41,12 @@ func documentOf(t *testing.T) *contract.Document {
 	return document
 }
 
-// offered answers the operations the SDK offers: each that takes an org's API key.
+// offered answers the operations the SDK offers: each that takes an org's API key or a connected
+// app's access token.
 func offered(document *contract.Document) []contract.Operation {
 	var operations []contract.Operation
 	for _, operation := range document.Operations {
-		if operation.TakesKey {
+		if operation.TakesKey || operation.TakesToken {
 			operations = append(operations, operation)
 		}
 	}
@@ -124,6 +128,38 @@ var calls = map[string]call{
 			Execute()
 		return err
 	},
+	"getConnection": func(_ *testing.T, client *xipsign.APIClient, _ string) error {
+		_, _, err := client.DefaultAPI.GetConnection(context.Background()).Execute()
+		return err
+	},
+	"listSigningRequests": func(_ *testing.T, client *xipsign.APIClient, _ string) error {
+		_, _, err := client.DefaultAPI.ListSigningRequests(context.Background()).
+			Limit(20).StartingAfter("cursor").
+			Execute()
+		return err
+	},
+	"getSigningRequest": func(_ *testing.T, client *xipsign.APIClient, _ string) error {
+		_, _, err := client.DefaultAPI.GetSigningRequest(context.Background(), exampleID).Execute()
+		return err
+	},
+	"signSigningRequest": func(t *testing.T, client *xipsign.APIClient, example string) error {
+		_, _, err := client.DefaultAPI.SignSigningRequest(context.Background(), exampleID).
+			IdempotencyKey("sign-1").
+			SignSigningRequest(bodyOf[xipsign.SignSigningRequest](t, example)).
+			Execute()
+		return err
+	},
+	"createWebhook": func(t *testing.T, client *xipsign.APIClient, example string) error {
+		_, _, err := client.DefaultAPI.CreateWebhook(context.Background()).
+			IdempotencyKey("webhook-1").
+			CreateWebhook(bodyOf[xipsign.CreateWebhook](t, example)).
+			Execute()
+		return err
+	},
+	"deleteWebhook": func(_ *testing.T, client *xipsign.APIClient, _ string) error {
+		_, err := client.DefaultAPI.DeleteWebhook(context.Background(), exampleID).Execute()
+		return err
+	},
 }
 
 func TestTheSDKHasACallForEveryOperationItOffersAndNoOther(t *testing.T) {
@@ -163,8 +199,12 @@ func TestEachCallSendsItsRequestAsTheDocumentAsksAndReadsItsExample(t *testing.T
 				t.Fatalf("no call of %s", operation.ID)
 			}
 			transport := &standin.Transport{Answer: standin.Same(operation.Success, operation.Example)}
+			credential := key
+			if operation.TakesToken {
+				credential = token
+			}
 
-			if err := made(t, clientOf(t, key, transport), operation.RequestExample); err != nil {
+			if err := made(t, clientOf(t, credential, transport), operation.RequestExample); err != nil {
 				t.Fatalf("%s answered %v", operation.ID, err)
 			}
 
@@ -173,7 +213,7 @@ func TestEachCallSendsItsRequestAsTheDocumentAsksAndReadsItsExample(t *testing.T
 				t.Fatalf("%s sent %d requests", operation.ID, len(requests))
 			}
 			request := requests[0]
-			if got := request.Header.Values("Authorization"); !reflect.DeepEqual(got, []string{"Bearer " + key}) {
+			if got := request.Header.Values("Authorization"); !reflect.DeepEqual(got, []string{"Bearer " + credential}) {
 				t.Errorf("Authorization is %q", got)
 			}
 			id, refused := document.ReadRequest(request.Request, request.Body, xipsign.APIVersion)
@@ -188,17 +228,21 @@ func TestEachCallSendsItsRequestAsTheDocumentAsksAndReadsItsExample(t *testing.T
 }
 
 func TestEachKindOfFieldIsSentAsTheDocumentTakesIt(t *testing.T) {
-	// The document gives a field as one of six kinds, each a schema of its own, and the SDK as one
+	// The document gives a field as one of seven kinds, each a schema of its own, and the SDK as one
 	// type whose kind names it: each kind the SDK sends must fit its own schema and no other.
 	document := documentOf(t)
 	var fields []xipsign.CreateEnvelopeFieldsInner
-	for _, kind := range []string{"signature", "initials", "date", "name", "text", "checkbox"} {
+	for _, kind := range []string{"signature", "initials", "date", "name", "text", "checkbox", "attachment"} {
 		field := xipsign.NewCreateEnvelopeFieldsInner(kind, 1, 1, 1, 72, 640, 216, 48)
 		switch kind {
 		case "text":
 			field.SetValue("12 Alder Court")
 		case "checkbox":
 			field.SetValue(true)
+		case "attachment":
+			// Asked for only where the checkbox before it, the sixth field, is checked.
+			field.SetLabel("Proof of insurance")
+			field.SetShownWhen(*xipsign.NewCreateEnvelopeFieldsInnerShownWhen(6, true))
 		}
 		fields = append(fields, *field)
 	}
@@ -215,6 +259,74 @@ func TestEachKindOfFieldIsSentAsTheDocumentTakesIt(t *testing.T) {
 	request := transport.Requests()[0]
 	if _, refused := document.ReadRequest(request.Request, request.Body, xipsign.APIVersion); len(refused) > 0 {
 		t.Errorf("the fields sent are refused: %v", refused)
+	}
+	for _, sent := range []string{`"kind":"attachment"`, `"label":"Proof of insurance"`, `"shown_when":{"checked":true,"field":6}`} {
+		if !strings.Contains(string(request.Body), sent) {
+			t.Errorf("the body %s lacks %s", request.Body, sent)
+		}
+	}
+}
+
+func TestWhatASignerFillsInAsTheySignIsSentAsTheDocumentTakesIt(t *testing.T) {
+	// The document gives what a signer fills in as a field with its text or its tick, each a schema
+	// of its own, and the SDK as one type that holds either. The API takes an instruction or a
+	// reference beside them, so each is sent here with one of the two.
+	document := documentOf(t)
+	text := xipsign.NewSignSigningRequestFieldsInner(exampleID)
+	text.SetText("$250,000")
+	tick := xipsign.NewSignSigningRequestFieldsInner(exampleID)
+	tick.SetChecked(true)
+	instructed := xipsign.NewSignSigningRequest()
+	instructed.SetInstruction("Sign once the lender has signed.")
+	referenced := xipsign.NewSignSigningRequest()
+	referenced.SetReference("closing-12")
+	for name, body := range map[string]*xipsign.SignSigningRequest{"instruction": instructed, "reference": referenced} {
+		body.SetFields([]xipsign.SignSigningRequestFieldsInner{*text, *tick})
+		body.SetTimeZone("America/New_York")
+		transport := &standin.Transport{Answer: standin.Same(http.StatusOK, exampleOf(t, document, "signSigningRequest"))}
+
+		signed, _, err := clientOf(t, token, transport).DefaultAPI.SignSigningRequest(context.Background(), exampleID).
+			IdempotencyKey("sign-2").SignSigningRequest(*body).Execute()
+
+		if err != nil {
+			t.Fatal(err)
+		}
+		if signed.RecipientStatus != "signed" || signed.EnvelopeStatus != "sent" || signed.SignedAt.IsZero() {
+			t.Errorf("the answer reads %+v", *signed)
+		}
+		request := transport.Requests()[0]
+		if _, refused := document.ReadRequest(request.Request, request.Body, xipsign.APIVersion); len(refused) > 0 {
+			t.Errorf("what was filled in is refused: %v", refused)
+		}
+		if !strings.Contains(string(request.Body), `"`+name+`":"`) {
+			t.Errorf("the body %s lacks its %s", request.Body, name)
+		}
+	}
+}
+
+func TestAWebhookIsAskedForEachEventTheDocumentPosts(t *testing.T) {
+	// createWebhook names events as strings, which the document limits to the webhooks it posts.
+	document := documentOf(t)
+	var events []string
+	for name := range document.Webhooks {
+		events = append(events, name)
+	}
+	sort.Strings(events)
+	body := xipsign.NewCreateWebhook("https://hooks.example-app.com/xipsign", events)
+	transport := &standin.Transport{Answer: standin.Same(http.StatusCreated, exampleOf(t, document, "createWebhook"))}
+
+	webhook, _, err := clientOf(t, token, transport).DefaultAPI.CreateWebhook(context.Background()).
+		IdempotencyKey("webhook-2").CreateWebhook(*body).Execute()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := transport.Requests()[0]
+	if _, refused := document.ReadRequest(request.Request, request.Body, xipsign.APIVersion); len(refused) > 0 {
+		t.Errorf("the webhook asked for is refused: %v", refused)
+	}
+	if webhook.ID == "" || !strings.HasPrefix(webhook.GetSecret(), "whsec_") {
+		t.Errorf("the new webhook reads no id or no secret")
 	}
 }
 

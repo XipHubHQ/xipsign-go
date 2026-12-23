@@ -17,11 +17,12 @@ import (
 var _ MappedNullable = &EnvelopeCreatedRecipientsInner{}
 
 type EnvelopeCreatedRecipientsInner struct {
-	ID                   string `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
-	Order                int64  `json:"order"`
-	Name                 string `json:"name"`
-	Email                string `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
-	Role                 string `json:"role"`
+	ID                   string         `json:"id" validate:"regexp=^[0-9A-HJKMNP-TV-Z]{26}$"`
+	Order                int64          `json:"order"`
+	Name                 string         `json:"name"`
+	Email                string         `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
+	Role                 string         `json:"role"`
+	HostEmail            NullableString `json:"host_email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -30,13 +31,14 @@ type _EnvelopeCreatedRecipientsInner EnvelopeCreatedRecipientsInner
 // NewEnvelopeCreatedRecipientsInner instantiates a new EnvelopeCreatedRecipientsInner object
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set.
-func NewEnvelopeCreatedRecipientsInner(iD string, order int64, name string, email string, role string) *EnvelopeCreatedRecipientsInner {
+func NewEnvelopeCreatedRecipientsInner(iD string, order int64, name string, email string, role string, hostEmail NullableString) *EnvelopeCreatedRecipientsInner {
 	this := EnvelopeCreatedRecipientsInner{}
 	this.ID = iD
 	this.Order = order
 	this.Name = name
 	this.Email = email
 	this.Role = role
+	this.HostEmail = hostEmail
 	return &this
 }
 
@@ -167,6 +169,32 @@ func (o *EnvelopeCreatedRecipientsInner) SetRole(v string) {
 	o.Role = v
 }
 
+// GetHostEmail returns the HostEmail field value
+// If the value is explicit nil, the zero value for string will be returned
+func (o *EnvelopeCreatedRecipientsInner) GetHostEmail() string {
+	if o == nil || o.HostEmail.Get() == nil {
+		var ret string
+		return ret
+	}
+
+	return *o.HostEmail.Get()
+}
+
+// GetHostEmailOk returns a tuple with the HostEmail field value
+// and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
+func (o *EnvelopeCreatedRecipientsInner) GetHostEmailOk() (*string, bool) {
+	if o == nil {
+		return nil, false
+	}
+	return o.HostEmail.Get(), o.HostEmail.IsSet()
+}
+
+// SetHostEmail sets field value
+func (o *EnvelopeCreatedRecipientsInner) SetHostEmail(v string) {
+	o.HostEmail.Set(&v)
+}
+
 func (o EnvelopeCreatedRecipientsInner) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -182,6 +210,7 @@ func (o EnvelopeCreatedRecipientsInner) ToMap() (map[string]interface{}, error) 
 	toSerialize["name"] = o.Name
 	toSerialize["email"] = o.Email
 	toSerialize["role"] = o.Role
+	toSerialize["host_email"] = o.HostEmail.Get()
 
 	for key, value := range o.AdditionalProperties {
 		toSerialize[key] = value
@@ -200,6 +229,7 @@ func (o *EnvelopeCreatedRecipientsInner) UnmarshalJSON(data []byte) (err error) 
 		"name",
 		"email",
 		"role",
+		"host_email",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -234,6 +264,7 @@ func (o *EnvelopeCreatedRecipientsInner) UnmarshalJSON(data []byte) (err error) 
 		delete(additionalProperties, "name")
 		delete(additionalProperties, "email")
 		delete(additionalProperties, "role")
+		delete(additionalProperties, "host_email")
 		o.AdditionalProperties = additionalProperties
 	}
 

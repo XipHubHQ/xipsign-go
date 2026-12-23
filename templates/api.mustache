@@ -385,6 +385,14 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 		return {{#returnType}}localVarReturnValue, {{/returnType}}localVarHTTPResponse, newErr
 	}
 
+	{{^returnType}}
+	// An operation with nothing to answer goes through with a 204: any other answer, such as a
+	// gateway's page at 200, isn't the API's.
+	if localVarHTTPResponse.StatusCode != http.StatusNoContent {
+		return localVarHTTPResponse, &GenericOpenAPIError{error: errUnreadable.Error()}
+	}
+
+	{{/returnType}}
 	{{#returnType}}
 	err = a.client.decodeAnswer(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
 	if err != nil {

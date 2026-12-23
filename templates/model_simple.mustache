@@ -517,6 +517,44 @@ func (o *{{{classname}}}) UnmarshalJSON(data []byte) (err error) {
 {{/isMap}}
 {{/parent}}
 {{^parent}}
+{{#vendorExtensions.x-go-kinds}}
+	// The value is one of several kinds, each with members of its own. A known kind is held to its
+	// own members, every one of them needed, and any other member goes to AdditionalProperties. A
+	// kind added later is handed on as it came, its members in AdditionalProperties too.
+	kind, ok := allProperties["kind"].(string)
+	if !ok {
+		return fmt.Errorf("no value given for required property %v", "kind")
+	}
+	delete(allProperties, "kind")
+	members, known := map[string][]string{
+{{{.}}},
+	}[kind]
+	if !known {
+		*o = {{classname}}{Kind: kind, AdditionalProperties: allProperties}
+		return nil
+	}
+	own := map[string]interface{}{"kind": kind}
+	for _, member := range members {
+		if allProperties[member] == nil {
+			return fmt.Errorf("no value given for required property %v", member)
+		}
+		own[member] = allProperties[member]
+		delete(allProperties, member)
+	}
+	data, err = json.Marshal(own)
+	if err != nil {
+		return err
+	}
+	var{{classname}} := _{{classname}}{}
+	err = json.Unmarshal(data, &var{{classname}})
+	if err != nil {
+		return err
+	}
+	*o = {{classname}}(var{{classname}})
+	o.AdditionalProperties = allProperties
+	return nil
+{{/vendorExtensions.x-go-kinds}}
+{{^vendorExtensions.x-go-kinds}}
 	var{{{classname}}} := _{{{classname}}}{}
 
 	err = json.Unmarshal(data, &var{{{classname}}})
@@ -537,6 +575,7 @@ func (o *{{{classname}}}) UnmarshalJSON(data []byte) (err error) {
 	}
 
 	return err
+{{/vendorExtensions.x-go-kinds}}
 {{/parent}}
 {{/isAdditionalPropertiesTrue}}
 {{#isAdditionalPropertiesTrue}}

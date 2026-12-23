@@ -58,6 +58,17 @@ type WebhookVerificationError struct {
 // Error answers the one message, whatever the reason.
 func (e *WebhookVerificationError) Error() string { return messageWebhookUnverified }
 
+// RecipientID answers the recipient whose turn an event tells of, the recipient_id its data
+// carries: recipient.signed, recipient.approved and recipient.handed_off each carry one. An event of
+// an envelope carries none, and answers "".
+func (o *WebhookEvent) RecipientID() string {
+	if o == nil {
+		return ""
+	}
+	recipient, _ := o.Data.AdditionalProperties["recipient_id"].(string)
+	return recipient
+}
+
 // VerifyWebhook answers the event a webhook carries, once its signature is XipSign's under one of
 // your secrets and its webhook-timestamp is no further from now than WebhookTolerance. Otherwise it
 // answers a *WebhookVerificationError. body is the request's body as it came: a body parsed as JSON

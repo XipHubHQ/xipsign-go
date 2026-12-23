@@ -8,7 +8,8 @@
 //	}
 //	envelope, _, err := client.DefaultAPI.GetEnvelope(ctx, id).Execute()
 //
-// Each request carries your key and the version of the API this SDK is generated from, APIVersion.
+// Each request carries your key, or a connected app's access token in its place, and the version of
+// the API this SDK is generated from, APIVersion.
 // Where the API refuses a request, its error is a *GenericOpenAPIError whose Model is the API's
 // refusal, an APIError.
 //

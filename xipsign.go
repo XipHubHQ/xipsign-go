@@ -37,12 +37,13 @@ func WithHTTPClient(httpClient *http.Client) Option {
 	}
 }
 
-// New makes a client of XipSign's API from your API key, made in the developer console.
-// Each request it sends to the API carries the key as a bearer token and names APIVersion in its
-// Xip-Version header. The key isn't kept in the configuration, so that printing the client or what
-// it holds shows none, and a redirect is answered rather than followed, so that the key goes to the
-// API alone. A key that is empty or only spaces, or that holds a character a header can't carry, is
-// refused with ErrNoAPIKey.
+// New makes a client of XipSign's API from apiKey: your API key, made in the developer console, or
+// the access token of an app a person connected to their organization, which the calls for
+// connected apps take. Each request it sends to the API carries it as a bearer token and names
+// APIVersion in its Xip-Version header. It isn't kept in the configuration, so that printing the
+// client or what it holds shows none, and a redirect is answered rather than followed, so that it
+// goes to the API alone. A key or token that is empty or only spaces, or that holds a character a
+// header can't carry, is refused with ErrNoAPIKey.
 //
 // Over http on localhost, where the key goes in the clear, the client reads none of Go's defaults,
 // which any code in your program can change. With no client given, or with http.DefaultClient, it
@@ -178,8 +179,9 @@ func (b *bearer) RoundTrip(request *http.Request) (*http.Response, error) {
 	return response, err
 }
 
-// An address an answer holds is its own credential, which reads or opens what it names with no key:
-// the three types that hold one print it as *, so that no print of an answer shows it.
+// An address an answer holds is its own credential, which reads or opens what it names with no key,
+// and so is a webhook's signing secret, which createWebhook answers once: the types that hold one
+// print it as *, so that no print of an answer shows it.
 
 // String prints the sealed copy's download with its address as *.
 func (o SealedCopyDownload) String() string {
@@ -207,9 +209,26 @@ func (o DraftCreated) String() string {
 // GoString prints the draft as String does, for %#v.
 func (o DraftCreated) GoString() string { return o.String() }
 
-// masked answers * for an address an answer holds, and null where it holds none.
-func masked(address NullableString) string {
-	if address.Get() == nil {
+// String prints the link to a signing request's document with its address as *.
+func (o SigningRequestDocumentsInnerLink) String() string {
+	return fmt.Sprintf("{URL:* ExpiresAt:%s}", o.ExpiresAt.Format(time.RFC3339Nano))
+}
+
+// GoString prints the link as String does, for %#v.
+func (o SigningRequestDocumentsInnerLink) GoString() string { return o.String() }
+
+// String prints a new webhook with its signing secret as *, or as null where the answer holds none.
+func (o WebhookCreated) String() string {
+	return fmt.Sprintf("{ID:%s URL:%s Events:%v CreatedAt:%s Secret:%s}",
+		o.ID, o.URL, o.Events, o.CreatedAt.Format(time.RFC3339Nano), masked(o.Secret))
+}
+
+// GoString prints the webhook as String does, for %#v.
+func (o WebhookCreated) GoString() string { return o.String() }
+
+// masked answers * for a credential an answer holds, and null where it holds none.
+func masked(credential NullableString) string {
+	if credential.Get() == nil {
 		return "null"
 	}
 	return "*"
