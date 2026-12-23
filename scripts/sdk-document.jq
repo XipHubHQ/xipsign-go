@@ -76,12 +76,13 @@ def named($document): . as $ref | $document | getpath($ref | ltrimstr("#/") | sp
 | del(.webhooks)
 | .components.schemas.WebhookEvent.properties.data = {"$ref": "#/components/schemas/Envelope"}
 
-# Every answer is JSON or, where a call goes through with nothing to answer, a 204, and none is a
-# redirect: templates/ read nothing else as an answer.
+# Every answer is JSON or, where a call goes through with nothing to answer, a 204 as its one
+# success, and none is a redirect: templates/ read nothing else as an answer.
 | if [.paths[][] | objects | .responses[] | select(has("content")) | .content | keys[] | select(. != "application/json")] != []
     or [.paths[][] | objects | .responses | keys[] | select(startswith("3"))] != []
     or [.paths[][] | objects | .responses | to_entries[] | select((.key | startswith("2")) and (.value | has("content") | not) and .key != "204")] != []
-  then error("openapi.json answers a media type other than JSON, a success with no body that is no 204, or a redirect: see how the SDK should read it before generating it")
+    or [.paths[][] | objects | .responses | keys | map(select(startswith("2"))) | select(index("204") != null and length > 1)] != []
+  then error("openapi.json answers a media type other than JSON, a success with no body that is no 204, a 204 beside another success, or a redirect: see how the SDK should read it before generating it")
   else . end
 
 # A date-time a call takes in its query would be written by Go's time.Time in a form of its own:
