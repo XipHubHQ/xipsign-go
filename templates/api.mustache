@@ -326,7 +326,9 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return {{#returnType}}localVarReturnValue, {{/returnType}}localVarHTTPResponse, err
 	}

@@ -721,12 +721,14 @@ func sentBy(t *testing.T, operation string, status int, made func(client *xipsig
 	return string(transport.Requests()[0].Body)
 }
 
-// printsNone fails where any print of a value shows the credential.
+// printsNone fails where any print of a value shows the credential, as text or as its bytes.
 func printsNone(t *testing.T, credential string, values ...any) {
 	t.Helper()
+	inBytes := strings.Trim(fmt.Sprint([]byte(credential)), "[]")
 	for _, value := range values {
-		for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
-			if printed := fmt.Sprintf(format, value); strings.Contains(printed, credential) {
+		for _, format := range []string{"%v", "%+v", "%#v", "%s", "%q"} {
+			printed := fmt.Sprintf(format, value)
+			if strings.Contains(printed, credential) || strings.Contains(printed, inBytes) {
 				t.Errorf("%s of a %T shows the credential", format, value)
 			}
 		}
@@ -784,7 +786,7 @@ func TestANullForAMemberThatCantBeOneIsRefused(t *testing.T) {
 
 func TestASigningRequestsFieldReadsWhenItShowsItsLabelItsFileAndItsSizeLimit(t *testing.T) {
 	document := documentOf(t)
-	const box = "01JF8Q4ZK3M7T2V9W5X1YH0RAB"
+	const box = "01JF8Q4ZK3M7T2V9W5X1YH0RAM"
 	digest := strings.Repeat("a", 64)
 	changed := with(t, exampleOf(t, document, "getSigningRequest"), func(members map[string]any) {
 		field := members["fields"].([]any)[0].(map[string]any)

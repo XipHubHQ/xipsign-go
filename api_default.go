@@ -99,7 +99,9 @@ func (a *DefaultAPIService) ConvertDocumentExecute(r ApiConvertDocumentRequest) 
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -294,7 +296,9 @@ func (a *DefaultAPIService) CreateDraftExecute(r ApiCreateDraftRequest) (*DraftC
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -489,7 +493,9 @@ func (a *DefaultAPIService) CreateEnvelopeExecute(r ApiCreateEnvelopeRequest) (*
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -696,7 +702,9 @@ func (a *DefaultAPIService) CreateEnvelopeFromTemplateExecute(r ApiCreateEnvelop
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -903,7 +911,9 @@ func (a *DefaultAPIService) CreateSigningSessionExecute(r ApiCreateSigningSessio
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1107,7 +1117,9 @@ func (a *DefaultAPIService) CreateWebhookExecute(r ApiCreateWebhookRequest) (*We
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1284,7 +1296,9 @@ func (a *DefaultAPIService) DeleteWebhookExecute(r ApiDeleteWebhookRequest) (*ht
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarHTTPResponse, err
 	}
@@ -1430,7 +1444,9 @@ func (a *DefaultAPIService) GetConnectionExecute(r ApiGetConnectionRequest) (*Co
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1572,7 +1588,9 @@ func (a *DefaultAPIService) GetEnvelopeExecute(r ApiGetEnvelopeRequest) (*Envelo
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1723,7 +1741,9 @@ func (a *DefaultAPIService) GetSealedCopyExecute(r ApiGetSealedCopyRequest) (*Se
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -1883,7 +1903,9 @@ func (a *DefaultAPIService) GetSigningRequestExecute(r ApiGetSigningRequestReque
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -2080,7 +2102,9 @@ func (a *DefaultAPIService) ListEnvelopesExecute(r ApiListEnvelopesRequest) (*En
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -2250,7 +2274,9 @@ func (a *DefaultAPIService) ListSigningRequestsExecute(r ApiListSigningRequestsR
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -2408,7 +2434,9 @@ func (a *DefaultAPIService) SearchEnvelopesExecute(r ApiSearchEnvelopesRequest) 
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -2588,7 +2616,9 @@ func (a *DefaultAPIService) SignSigningRequestExecute(r ApiSignSigningRequestReq
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
@@ -2776,7 +2806,9 @@ func (a *DefaultAPIService) VoidEnvelopeExecute(r ApiVoidEnvelopeRequest) (*Enve
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewReader(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return localVarReturnValue, localVarHTTPResponse, err
 	}
