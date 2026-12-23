@@ -274,7 +274,7 @@ func TestWhatASignerFillsInAsTheySignIsSentAsTheDocumentTakesIt(t *testing.T) {
 	document := documentOf(t)
 	text := xipsign.NewSignSigningRequestFieldsInner(exampleID)
 	text.SetText("$250,000")
-	tick := xipsign.NewSignSigningRequestFieldsInner(exampleID)
+	tick := xipsign.NewSignSigningRequestFieldsInner("01JF8Q4ZK3M7T2V9W5X1YH0RAB")
 	tick.SetChecked(true)
 	instructed := xipsign.NewSignSigningRequest()
 	instructed.SetInstruction("Sign once the lender has signed.")

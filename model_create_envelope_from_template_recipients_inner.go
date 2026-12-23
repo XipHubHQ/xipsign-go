@@ -168,6 +168,16 @@ func (o *CreateEnvelopeFromTemplateRecipientsInner) UnmarshalJSON(data []byte) (
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"name",
+		"email",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varCreateEnvelopeFromTemplateRecipientsInner := _CreateEnvelopeFromTemplateRecipientsInner{}
 
 	err = json.Unmarshal(data, &varCreateEnvelopeFromTemplateRecipientsInner)

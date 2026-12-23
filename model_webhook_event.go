@@ -217,6 +217,19 @@ func (o *WebhookEvent) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"id",
+		"type",
+		"api_version",
+		"created_at",
+		"data",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varWebhookEvent := _WebhookEvent{}
 
 	err = json.Unmarshal(data, &varWebhookEvent)

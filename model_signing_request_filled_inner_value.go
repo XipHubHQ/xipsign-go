@@ -320,6 +320,15 @@ func (o *SigningRequestFilledInnerValue) UnmarshalJSON(data []byte) (err error) 
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"kind",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	// The value is one of several kinds, each with members of its own. A known kind is held to its
 	// own members, every one of them needed, and any other member goes to AdditionalProperties. A
 	// kind added later is handed on as it came, its members in AdditionalProperties too.

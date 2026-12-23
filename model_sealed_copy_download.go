@@ -217,6 +217,19 @@ func (o *SealedCopyDownload) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"size_bytes",
+		"sha256",
+		"sealed_at",
+		"url",
+		"expires_at",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varSealedCopyDownload := _SealedCopyDownload{}
 
 	err = json.Unmarshal(data, &varSealedCopyDownload)

@@ -1,11 +1,13 @@
 package xipsign_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net"
 	"net/http"
@@ -719,24 +721,124 @@ func sentBy(t *testing.T, operation string, status int, made func(client *xipsig
 	return string(transport.Requests()[0].Body)
 }
 
+// printsNone fails where any print of a value shows the credential.
+func printsNone(t *testing.T, credential string, values ...any) {
+	t.Helper()
+	for _, value := range values {
+		for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
+			if printed := fmt.Sprintf(format, value); strings.Contains(printed, credential) {
+				t.Errorf("%s of a %T shows the credential", format, value)
+			}
+		}
+	}
+}
+
+// loggedAsJSON answers what slog's JSON handler writes of a value.
+func loggedAsJSON(value any) string {
+	var logged bytes.Buffer
+	slog.New(slog.NewJSONHandler(&logged, nil)).Info("read", "value", value)
+	return logged.String()
+}
+
+func TestARefusalKeepsItsRetryAfterOnItsResponse(t *testing.T) {
+	for status, code := range map[int]string{
+		http.StatusTooManyRequests:    "rate_limit_exceeded",
+		http.StatusServiceUnavailable: "service_unavailable",
+	} {
+		refusal := `{"error":{"code":"` + code + `","message":"stand-in","request_id":"` + exampleID + `"}}`
+		transport := &standin.Transport{Answer: standin.Same(status, refusal), Header: http.Header{"Retry-After": {"30"}}}
+
+		_, response, err := read(t, clientOf(t, key, transport))
+
+		var refused *xipsign.GenericOpenAPIError
+		if !errors.As(err, &refused) || response == nil {
+			t.Fatalf("a %d answered %v and %v", status, response, err)
+		}
+		if got := response.Header.Get("Retry-After"); response.StatusCode != status || got != "30" {
+			t.Errorf("the response is %d with Retry-After %q", response.StatusCode, got)
+		}
+		if apiErr, ok := refused.Model().(xipsign.APIError); !ok || apiErr.Error.Code != code {
+			t.Errorf("the model of a %d is %v", status, refused.Model())
+		}
+	}
+}
+
+func TestANullForAMemberThatCantBeOneIsRefused(t *testing.T) {
+	document := documentOf(t)
+	for _, member := range []string{"recipient_status", "envelope_status", "signed_at"} {
+		nulled := with(t, exampleOf(t, document, "signSigningRequest"), func(members map[string]any) {
+			members[member] = nil
+		})
+		transport := &standin.Transport{Answer: standin.Same(http.StatusOK, nulled)}
+		body := xipsign.NewSignSigningRequest()
+		body.SetInstruction("Sign the closing agreement.")
+
+		_, _, err := clientOf(t, token, transport).DefaultAPI.SignSigningRequest(context.Background(), exampleID).
+			IdempotencyKey("sign-3").SignSigningRequest(*body).Execute()
+
+		if err == nil {
+			t.Errorf("a null %s was taken", member)
+		}
+	}
+}
+
+func TestASigningRequestsFieldReadsWhenItShowsItsLabelItsFileAndItsSizeLimit(t *testing.T) {
+	document := documentOf(t)
+	const box = "01JF8Q4ZK3M7T2V9W5X1YH0RAB"
+	digest := strings.Repeat("a", 64)
+	changed := with(t, exampleOf(t, document, "getSigningRequest"), func(members map[string]any) {
+		field := members["fields"].([]any)[0].(map[string]any)
+		field["kind"] = "attachment"
+		field["shown_when"] = map[string]any{"field_id": box, "checked": true}
+		field["label"] = "Proof of insurance"
+		field["attached"] = map[string]any{"sha256": digest, "name": "Proof of insurance.pdf", "pages": 2}
+		field["max_bytes"] = 1048576
+	})
+	transport := &standin.Transport{Answer: standin.Same(http.StatusOK, changed)}
+
+	request, _, err := clientOf(t, token, transport).DefaultAPI.GetSigningRequest(context.Background(), exampleID).Execute()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	field := request.Fields[0]
+	if shown := field.ShownWhen.Get(); shown == nil || shown.FieldID != box || !shown.Checked {
+		t.Errorf("shown_when reads %+v", shown)
+	}
+	if field.GetLabel() != "Proof of insurance" || field.GetMaxBytes() != 1048576 {
+		t.Errorf("the field reads %q and %d", field.GetLabel(), field.GetMaxBytes())
+	}
+	attached := field.Attached.Get()
+	if attached == nil || attached.SHA256 != digest || attached.Name != "Proof of insurance.pdf" || attached.Pages != 2 {
+		t.Errorf("attached reads %+v", attached)
+	}
+}
+
 func TestARecipientIsSentAsASignerUnlessGivenAnotherRole(t *testing.T) {
-	signer := *xipsign.NewCreateEnvelopeRecipientsInner("Jordan Reyes", "jordan.reyes@example.com")
+	signer := *xipsign.NewCreateEnvelopeRecipientsInner("Alex Kim", "alex.kim@example.com")
+	unset := *xipsign.NewCreateEnvelopeRecipientsInner("Jordan Reyes", "jordan.reyes@example.com")
 	copied := *xipsign.NewCreateEnvelopeRecipientsInner("Jordan Reyes", "jordan.reyes@example.com")
 	copied.SetRole("copy")
 	approver := *xipsign.NewCreateEnvelopeRecipientsInner("Riley Chen", "riley.chen@example.com")
 	approver.SetRole("approver")
 	for name, c := range map[string]struct {
 		recipient xipsign.CreateEnvelopeRecipientsInner
-		sent      string
-	}{"unset": {signer, `"role":"signer"`}, "set": {copied, `"role":"copy"`}, "approving": {approver, `"role":"approver"`}} {
+		role      string
+	}{"unset": {unset, "signer"}, "set": {copied, "copy"}, "approving": {approver, "approver"}} {
 		body := bodyOf[xipsign.CreateEnvelope](t, requestExampleOf(t, documentOf(t), "createEnvelope"))
-		body.SetRecipients([]xipsign.CreateEnvelopeRecipientsInner{c.recipient})
+		// A signer stays first, whom the example's signature field names.
+		body.SetRecipients([]xipsign.CreateEnvelopeRecipientsInner{signer, c.recipient})
 		got := sentBy(t, "createEnvelope", http.StatusCreated, func(client *xipsign.APIClient) error {
 			_, _, err := client.DefaultAPI.CreateEnvelope(context.Background()).
 				IdempotencyKey("role-" + name).CreateEnvelope(body).Execute()
 			return err
 		})
-		if !strings.Contains(got, c.sent) {
+		var sent struct {
+			Recipients []struct {
+				Role string `json:"role"`
+			} `json:"recipients"`
+		}
+		if err := json.Unmarshal([]byte(got), &sent); err != nil || len(sent.Recipients) != 2 || sent.Recipients[1].Role != c.role {
 			t.Errorf("%s sends %s", name, got)
 		}
 	}
@@ -766,11 +868,12 @@ func TestTheAddressesAnAnswerHoldsPrintAsAStar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waiting, _, err := answering("getSigningRequest", http.StatusOK).GetSigningRequest(ctx, exampleID).Execute()
+	waiting, response, err := answering("getSigningRequest", http.StatusOK).GetSigningRequest(ctx, exampleID).Execute()
 	if err != nil {
 		t.Fatal(err)
 	}
 	link := waiting.Documents[0].Link
+	printsNone(t, link.URL, response, response.Body)
 
 	for _, c := range []struct {
 		address string
@@ -781,12 +884,25 @@ func TestTheAddressesAnAnswerHoldsPrintAsAStar(t *testing.T) {
 		{draft.GetPrepareURL(), []any{draft, *draft, []xipsign.DraftCreated{*draft}}},
 		{link.URL, []any{link, &link, waiting.Documents, waiting, *waiting}},
 	} {
+		if c.address == link.URL {
+			for _, value := range []any{waiting, *waiting, waiting.Documents[0]} {
+				if logged := loggedAsJSON(value); strings.Contains(logged, c.address) || !strings.Contains(logged, "URL:*") {
+					t.Errorf("a %T is logged as %s", value, logged)
+				}
+			}
+		}
 		for _, value := range c.values {
 			for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
 				printed := fmt.Sprintf(format, value)
 				if c.address == "" || strings.Contains(printed, c.address) || !strings.Contains(printed, "URL:*") {
 					t.Errorf("%s of a %T printed as %s", format, value, printed)
 				}
+			}
+		}
+		// The first two, a value and its pointer or copy, logged each by itself.
+		for _, value := range c.values[:2] {
+			if logged := loggedAsJSON(value); strings.Contains(logged, c.address) || !strings.Contains(logged, "URL:*") {
+				t.Errorf("a %T is logged as %s", value, logged)
 			}
 		}
 	}
@@ -884,6 +1000,21 @@ func TestAConnectedAppsAccessTokenIsGuardedAsAKeyIs(t *testing.T) {
 	if got := requests[1].Header.Values("Authorization"); len(got) > 0 {
 		t.Errorf("a request elsewhere carries Authorization")
 	}
+	refusal := `{"error":{"code":"unauthorized","message":"stand-in","request_id":"` + exampleID + `"}}`
+	_, _, refused := clientOf(t, token, &standin.Transport{Answer: standin.Same(http.StatusUnauthorized, refusal)}).
+		DefaultAPI.GetConnection(context.Background()).Execute()
+	unanswering := &http.Client{Transport: funcTransport(refuse)}
+	unmade, err := xipsign.New(token, xipsign.WithHTTPClient(unanswering))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, unanswered := unmade.DefaultAPI.GetConnection(context.Background()).Execute()
+	for _, failure := range []error{refused, unanswered} {
+		if failure == nil {
+			t.Fatal("a call that failed answered no error")
+		}
+		printsNone(t, token, failure)
+	}
 	config := client.GetConfig()
 	for _, format := range []string{"%v", "%+v", "%#v", "%s"} {
 		for _, value := range []any{client, *client, config, *config, config.HTTPClient, *config.HTTPClient, config.HTTPClient.Transport} {
@@ -899,12 +1030,15 @@ func TestAWebhooksSigningSecretPrintsAsAStar(t *testing.T) {
 	create := func(answer string) *xipsign.WebhookCreated {
 		t.Helper()
 		transport := &standin.Transport{Answer: standin.Same(http.StatusCreated, answer)}
-		webhook, _, err := clientOf(t, token, transport).DefaultAPI.CreateWebhook(context.Background()).
+		webhook, response, err := clientOf(t, token, transport).DefaultAPI.CreateWebhook(context.Background()).
 			IdempotencyKey("webhook-1").
 			CreateWebhook(bodyOf[xipsign.CreateWebhook](t, requestExampleOf(t, document, "createWebhook"))).
 			Execute()
 		if err != nil {
 			t.Fatal(err)
+		}
+		if secret := webhook.GetSecret(); secret != "" {
+			printsNone(t, secret, response, response.Body)
 		}
 		return webhook
 	}
@@ -919,6 +1053,18 @@ func TestAWebhooksSigningSecretPrintsAsAStar(t *testing.T) {
 				t.Errorf("%s of a %T printed as %s", format, value, printed)
 			}
 		}
+	}
+	for _, value := range []any{webhook, *webhook} {
+		if logged := loggedAsJSON(value); strings.Contains(logged, secret) || !strings.Contains(logged, "Secret:*") {
+			t.Errorf("a %T is logged as %s", value, logged)
+		}
+	}
+	// An event type added later is read as it came.
+	later := create(with(t, exampleOf(t, document, "createWebhook"), func(members map[string]any) {
+		members["events"] = []any{"envelope.added_later"}
+	}))
+	if !reflect.DeepEqual(later.Events, []string{"envelope.added_later"}) {
+		t.Errorf("the events read %v", later.Events)
 	}
 	replayed := create(with(t, exampleOf(t, document, "createWebhook"), func(members map[string]any) {
 		members["secret"] = nil
@@ -1081,6 +1227,8 @@ func TestAnAnswerIsReadWithARoleAStatusAFieldKindAndAnErrorCodeAddedLater(t *tes
 		t.Errorf("the field's kind reads %q", got)
 	}
 
+	instructed := xipsign.NewSignSigningRequest()
+	instructed.SetInstruction("Sign the closing agreement.")
 	// The four codes this version of the document adds, and one added after it.
 	for _, code := range []string{
 		"signing_limit_required", "already_approved", "already_handed_off", "hand_over_required", "a_code_added_later",
@@ -1089,7 +1237,7 @@ func TestAnAnswerIsReadWithARoleAStatusAFieldKindAndAnErrorCodeAddedLater(t *tes
 		transport := &standin.Transport{Answer: standin.Same(http.StatusConflict, refusal)}
 
 		_, _, err := clientOf(t, token, transport).DefaultAPI.SignSigningRequest(context.Background(), exampleID).
-			IdempotencyKey("sign-1").SignSigningRequest(*xipsign.NewSignSigningRequest()).Execute()
+			IdempotencyKey("sign-1").SignSigningRequest(*instructed).Execute()
 
 		var refused *xipsign.GenericOpenAPIError
 		if !errors.As(err, &refused) {

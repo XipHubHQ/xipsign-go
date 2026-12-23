@@ -160,6 +160,17 @@ func (o *SigningRequestFieldsInnerAttached) UnmarshalJSON(data []byte) (err erro
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"sha256",
+		"name",
+		"pages",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varSigningRequestFieldsInnerAttached := _SigningRequestFieldsInnerAttached{}
 
 	err = json.Unmarshal(data, &varSigningRequestFieldsInnerAttached)

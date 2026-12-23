@@ -247,6 +247,19 @@ func (o *SigningSession) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"id",
+		"envelope_id",
+		"recipient_id",
+		"origin",
+		"expires_at",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varSigningSession := _SigningSession{}
 
 	err = json.Unmarshal(data, &varSigningSession)
