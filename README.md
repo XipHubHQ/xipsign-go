@@ -57,7 +57,8 @@ func main() {
 ```
 
 Each method of `DefaultAPI` is an operation of the API, named by its operation id, and its `Execute`
-answers the result, the `*http.Response` and an `error`.
+answers the result, the `*http.Response` and an `error`, but for `DeleteWebhook`, which has nothing
+to answer and gives the last two.
 
 ## Verify a webhook
 

@@ -4,7 +4,7 @@ package xipsign
 // secret, a signature or any of an answer.
 const (
 	// messageAPIKeyMissing is ErrNoAPIKey's: New was given no key a request can carry.
-	messageAPIKeyMissing = "XipSign needs your API key: xipsign.New(apiKey). Make one at " + apiKeysURL + "."
+	messageAPIKeyMissing = "XipSign needs your API key or access token: xipsign.New(apiKey). Make a key at " + apiKeysURL + "."
 	// messageNotHTTPS is ErrNotHTTPS's: WithBaseURL named an address the key would go to in the clear.
 	messageNotHTTPS = "WithBaseURL needs an https address."
 	// messageAnswerUnreadable is a call's error where the answer can't be read as the API's.

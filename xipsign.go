@@ -3,6 +3,7 @@ package xipsign
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -37,12 +38,13 @@ func WithHTTPClient(httpClient *http.Client) Option {
 	}
 }
 
-// New makes a client of XipSign's API from your API key, made in the developer console.
-// Each request it sends to the API carries the key as a bearer token and names APIVersion in its
-// Xip-Version header. The key isn't kept in the configuration, so that printing the client or what
-// it holds shows none, and a redirect is answered rather than followed, so that the key goes to the
-// API alone. A key that is empty or only spaces, or that holds a character a header can't carry, is
-// refused with ErrNoAPIKey.
+// New makes a client of XipSign's API from apiKey: your API key, made in the developer console, or
+// the access token of an app a person connected to their organization, which the calls for
+// connected apps take. Each request it sends to the API carries it as a bearer token and names
+// APIVersion in its Xip-Version header. It isn't kept in the configuration, so that printing the
+// client or what it holds shows none, and a redirect is answered rather than followed, so that it
+// goes to the API alone. A key or token that is empty or only spaces, or that holds a character a
+// header can't carry, is refused with ErrNoAPIKey.
 //
 // Over http on localhost, where the key goes in the clear, the client reads none of Go's defaults,
 // which any code in your program can change. With no client given, or with http.DefaultClient, it
@@ -178,8 +180,11 @@ func (b *bearer) RoundTrip(request *http.Request) (*http.Response, error) {
 	return response, err
 }
 
-// An address an answer holds is its own credential, which reads or opens what it names with no key:
-// the three types that hold one print it as *, so that no print of an answer shows it.
+// An address an answer holds is its own credential, which reads or opens what it names with no key,
+// and so is a webhook's signing secret, which createWebhook answers once. A type that holds one
+// prints it as *: by fmt wherever fmt calls String, which it does not under an unexported field of a
+// struct of yours, and by slog where the value itself is what you log. json.Marshal keeps it, and so
+// does slog's JSON handler where the value sits inside a slice, a map or a struct of yours.
 
 // String prints the sealed copy's download with its address as *.
 func (o SealedCopyDownload) String() string {
@@ -190,6 +195,9 @@ func (o SealedCopyDownload) String() string {
 // GoString prints the download as String does, for %#v.
 func (o SealedCopyDownload) GoString() string { return o.String() }
 
+// LogValue logs the download as String prints it.
+func (o SealedCopyDownload) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
 // String prints the signing session with its embed_url as *, or as null where it has none.
 func (o SigningSession) String() string {
 	return fmt.Sprintf("{ID:%s EnvelopeID:%s RecipientID:%s Origin:%s EmbedURL:%s ExpiresAt:%s}",
@@ -199,6 +207,9 @@ func (o SigningSession) String() string {
 // GoString prints the session as String does, for %#v.
 func (o SigningSession) GoString() string { return o.String() }
 
+// LogValue logs the session as String prints it.
+func (o SigningSession) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
 // String prints the draft with its prepare_url as *, or as null where it has none.
 func (o DraftCreated) String() string {
 	return fmt.Sprintf("{ID:%s PrepareURL:%s ExpiresAt:%s}", o.ID, masked(o.PrepareURL), o.ExpiresAt.Format(time.RFC3339Nano))
@@ -207,9 +218,43 @@ func (o DraftCreated) String() string {
 // GoString prints the draft as String does, for %#v.
 func (o DraftCreated) GoString() string { return o.String() }
 
-// masked answers * for an address an answer holds, and null where it holds none.
-func masked(address NullableString) string {
-	if address.Get() == nil {
+// LogValue logs the draft as String prints it.
+func (o DraftCreated) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
+// String prints the link to a signing request's document with its address as *.
+func (o SigningRequestDocumentsInnerLink) String() string {
+	return fmt.Sprintf("{URL:* ExpiresAt:%s}", o.ExpiresAt.Format(time.RFC3339Nano))
+}
+
+// GoString prints the link as String does, for %#v.
+func (o SigningRequestDocumentsInnerLink) GoString() string { return o.String() }
+
+// LogValue logs the link as String prints it.
+func (o SigningRequestDocumentsInnerLink) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
+// String prints a new webhook with its signing secret as *, or as null where the answer holds none.
+func (o WebhookCreated) String() string {
+	return fmt.Sprintf("{ID:%s URL:%s Events:%v CreatedAt:%s Secret:%s}",
+		o.ID, o.URL, o.Events, o.CreatedAt.Format(time.RFC3339Nano), masked(o.Secret))
+}
+
+// GoString prints the webhook as String does, for %#v.
+func (o WebhookCreated) GoString() string { return o.String() }
+
+// LogValue logs the webhook as String prints it.
+func (o WebhookCreated) LogValue() slog.Value { return slog.StringValue(o.String()) }
+
+// LogValue logs the signing request as %+v prints it, each document's address as *.
+func (o SigningRequest) LogValue() slog.Value { return slog.StringValue(fmt.Sprintf("%+v", o)) }
+
+// LogValue logs the document as %+v prints it, its address as *.
+func (o SigningRequestDocumentsInner) LogValue() slog.Value {
+	return slog.StringValue(fmt.Sprintf("%+v", o))
+}
+
+// masked answers * for a credential an answer holds, and null where it holds none.
+func masked(credential NullableString) string {
+	if credential.Get() == nil {
 		return "null"
 	}
 	return "*"

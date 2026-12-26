@@ -1,9 +1,9 @@
 // Package contract reads what the SDK sends and is answered against the API's document,
 // openapi.json, as the repository holds it: the operation a request is, and each thing in it the
-// document refuses, from its address, its key and its version to each parameter and its body; and
-// what in an answer or an event's body the document's schema refuses. It reads the schema keywords
-// the document uses, and refuses a schema with one it doesn't read, so that a document that comes
-// to say more than this reads fails the tests rather than passing unread.
+// document refuses, from its address, its key or token and its version to each parameter and its
+// body; and what in an answer or an event's body the document's schema refuses. It reads the schema
+// keywords the document uses, and refuses a schema with one it doesn't read, so that a document
+// that comes to say more than this reads fails the tests rather than passing unread.
 package contract
 
 import (
@@ -48,6 +48,8 @@ type Operation struct {
 	RequestExample string
 	// TakesKey says it takes an org's API key, by its own security or else the document's.
 	TakesKey bool
+	// TakesToken says it takes the access token of an app a person connected, by its own security.
+	TakesToken bool
 
 	parameters []parameter
 	body       map[string]any
@@ -131,6 +133,7 @@ func (d *Document) operation(route, method string, item, entry map[string]any) (
 		security = d.raw["security"]
 	}
 	operation.TakesKey = reflect.DeepEqual(security, []any{map[string]any{"bearerAuth": []any{}}})
+	operation.TakesToken = reflect.DeepEqual(security, []any{map[string]any{"appToken": []any{}}})
 
 	declared := map[string]parameter{}
 	var order []string

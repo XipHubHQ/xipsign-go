@@ -20,6 +20,7 @@ type CreateEnvelopeRecipientsInner struct {
 	Name                 string  `json:"name"`
 	Email                string  `json:"email" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	Role                 *string `json:"role,omitempty"`
+	HostEmail            *string `json:"host_email,omitempty" validate:"regexp=^(?:[A-Za-z0-9_'+\\\\-]+\\\\.)*[A-Za-z0-9_'+\\\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\\\-]*\\\\.)+[A-Za-z]{2,}$"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -126,6 +127,38 @@ func (o *CreateEnvelopeRecipientsInner) SetRole(v string) {
 	o.Role = &v
 }
 
+// GetHostEmail returns the HostEmail field value if set, zero value otherwise.
+func (o *CreateEnvelopeRecipientsInner) GetHostEmail() string {
+	if o == nil || IsNil(o.HostEmail) {
+		var ret string
+		return ret
+	}
+	return *o.HostEmail
+}
+
+// GetHostEmailOk returns a tuple with the HostEmail field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateEnvelopeRecipientsInner) GetHostEmailOk() (*string, bool) {
+	if o == nil || IsNil(o.HostEmail) {
+		return nil, false
+	}
+	return o.HostEmail, true
+}
+
+// HasHostEmail returns a boolean if a field has been set.
+func (o *CreateEnvelopeRecipientsInner) HasHostEmail() bool {
+	if o != nil && !IsNil(o.HostEmail) {
+		return true
+	}
+
+	return false
+}
+
+// SetHostEmail gets a reference to the given string and assigns it to the HostEmail field.
+func (o *CreateEnvelopeRecipientsInner) SetHostEmail(v string) {
+	o.HostEmail = &v
+}
+
 func (o CreateEnvelopeRecipientsInner) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -140,6 +173,9 @@ func (o CreateEnvelopeRecipientsInner) ToMap() (map[string]interface{}, error) {
 	toSerialize["email"] = o.Email
 	if !IsNil(o.Role) {
 		toSerialize["role"] = o.Role
+	}
+	if !IsNil(o.HostEmail) {
+		toSerialize["host_email"] = o.HostEmail
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -172,6 +208,16 @@ func (o *CreateEnvelopeRecipientsInner) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"name",
+		"email",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varCreateEnvelopeRecipientsInner := _CreateEnvelopeRecipientsInner{}
 
 	err = json.Unmarshal(data, &varCreateEnvelopeRecipientsInner)
@@ -188,6 +234,7 @@ func (o *CreateEnvelopeRecipientsInner) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "name")
 		delete(additionalProperties, "email")
 		delete(additionalProperties, "role")
+		delete(additionalProperties, "host_email")
 		o.AdditionalProperties = additionalProperties
 	}
 

@@ -177,3 +177,76 @@ func TestVerifyWebhookWithToleranceTakesTheToleranceGiven(t *testing.T) {
 		t.Errorf("a tolerance below 0 answered %v", err)
 	}
 }
+
+func TestEachEventOfARecipientsTurnIsTakenWithItsRecipient(t *testing.T) {
+	document := documentOf(t)
+	key := []byte(strings.Repeat("k", 32))
+	secret := "whsec_" + base64.StdEncoding.EncodeToString(key)
+	taken := func(body string) *xipsign.WebhookEvent {
+		t.Helper()
+		event, err := xipsign.VerifyWebhook([]byte(body), signedAt(time.Now(), key, body), secret)
+		if err != nil {
+			t.Fatalf("%s answered %v", body, err)
+		}
+		return event
+	}
+
+	for _, c := range []struct{ kind, recipient, status string }{
+		{"recipient.signed", "01JF8Q4ZK3M7T2V9W5X1YH0RAD", "signed"},
+		{"recipient.approved", "01JF8Q4ZK3M7T2V9W5X1YH0RAK", "approved"},
+		{"recipient.handed_off", "01JF8Q4ZK3M7T2V9W5X1YH0RAD", "handed_off"},
+	} {
+		event := taken(document.WebhookExamples[c.kind])
+
+		if event.Type != c.kind || event.RecipientID() != c.recipient {
+			t.Errorf("%s reads as %s of %q", c.kind, event.Type, event.RecipientID())
+		}
+		status := ""
+		for _, recipient := range event.Data.Recipients {
+			if recipient.ID == event.RecipientID() {
+				status = recipient.Status
+			}
+		}
+		if status != c.status {
+			t.Errorf("%s: its recipient reads %q, not %q", c.kind, status, c.status)
+		}
+	}
+
+	for _, kind := range []string{"envelope.completed", "envelope.declined", "envelope.expired", "envelope.voided"} {
+		if got := taken(document.WebhookExamples[kind]).RecipientID(); got != "" {
+			t.Errorf("%s reads a recipient %q", kind, got)
+		}
+	}
+	var none *xipsign.WebhookEvent
+	if got := none.RecipientID(); got != "" {
+		t.Errorf("no event reads a recipient %q", got)
+	}
+}
+
+func TestAnEventWithATypeARoleAndAStatusAddedLaterIsTaken(t *testing.T) {
+	document := documentOf(t)
+	key := []byte(strings.Repeat("k", 32))
+	secret := "whsec_" + base64.StdEncoding.EncodeToString(key)
+	body := with(t, document.WebhookExamples["recipient.signed"], func(members map[string]any) {
+		members["type"] = "recipient.reminded"
+		data := members["data"].(map[string]any)
+		data["status"], data["starred"] = "archived", true
+		recipient := data["recipients"].([]any)[0].(map[string]any)
+		recipient["role"], recipient["status"], recipient["nickname"] = "witness", "sealed", "added later"
+	})
+
+	event, err := xipsign.VerifyWebhook([]byte(body), signedAt(time.Now(), key, body), secret)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if event.Type != "recipient.reminded" || event.RecipientID() != "01JF8Q4ZK3M7T2V9W5X1YH0RAD" {
+		t.Errorf("the event reads as %s of %q", event.Type, event.RecipientID())
+	}
+	if event.Data.Status != "archived" || event.Data.AdditionalProperties["starred"] != true {
+		t.Errorf("its envelope reads %q and %v", event.Data.Status, event.Data.AdditionalProperties)
+	}
+	if first := event.Data.Recipients[0]; first.Role != "witness" || first.Status != "sealed" || first.AdditionalProperties["nickname"] != "added later" {
+		t.Errorf("its recipient reads %+v", first)
+	}
+}

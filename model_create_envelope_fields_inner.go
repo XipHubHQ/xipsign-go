@@ -17,15 +17,17 @@ import (
 var _ MappedNullable = &CreateEnvelopeFieldsInner{}
 
 type CreateEnvelopeFieldsInner struct {
-	Kind                 string      `json:"kind"`
-	Recipient            int64       `json:"recipient"`
-	Document             int64       `json:"document"`
-	Page                 int64       `json:"page"`
-	X                    int64       `json:"x"`
-	Y                    int64       `json:"y"`
-	Width                int64       `json:"width"`
-	Height               int64       `json:"height"`
-	Value                interface{} `json:"value,omitempty"`
+	Kind                 string                              `json:"kind"`
+	Recipient            int64                               `json:"recipient"`
+	Document             int64                               `json:"document"`
+	Page                 int64                               `json:"page"`
+	X                    int64                               `json:"x"`
+	Y                    int64                               `json:"y"`
+	Width                int64                               `json:"width"`
+	Height               int64                               `json:"height"`
+	ShownWhen            *CreateEnvelopeFieldsInnerShownWhen `json:"shown_when,omitempty"`
+	Value                interface{}                         `json:"value,omitempty"`
+	Label                *string                             `json:"label,omitempty"`
 	AdditionalProperties map[string]interface{}
 }
 
@@ -246,6 +248,38 @@ func (o *CreateEnvelopeFieldsInner) SetHeight(v int64) {
 	o.Height = v
 }
 
+// GetShownWhen returns the ShownWhen field value if set, zero value otherwise.
+func (o *CreateEnvelopeFieldsInner) GetShownWhen() CreateEnvelopeFieldsInnerShownWhen {
+	if o == nil || IsNil(o.ShownWhen) {
+		var ret CreateEnvelopeFieldsInnerShownWhen
+		return ret
+	}
+	return *o.ShownWhen
+}
+
+// GetShownWhenOk returns a tuple with the ShownWhen field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateEnvelopeFieldsInner) GetShownWhenOk() (*CreateEnvelopeFieldsInnerShownWhen, bool) {
+	if o == nil || IsNil(o.ShownWhen) {
+		return nil, false
+	}
+	return o.ShownWhen, true
+}
+
+// HasShownWhen returns a boolean if a field has been set.
+func (o *CreateEnvelopeFieldsInner) HasShownWhen() bool {
+	if o != nil && !IsNil(o.ShownWhen) {
+		return true
+	}
+
+	return false
+}
+
+// SetShownWhen gets a reference to the given CreateEnvelopeFieldsInnerShownWhen and assigns it to the ShownWhen field.
+func (o *CreateEnvelopeFieldsInner) SetShownWhen(v CreateEnvelopeFieldsInnerShownWhen) {
+	o.ShownWhen = &v
+}
+
 // GetValue returns the Value field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *CreateEnvelopeFieldsInner) GetValue() interface{} {
 	if o == nil {
@@ -279,6 +313,38 @@ func (o *CreateEnvelopeFieldsInner) SetValue(v interface{}) {
 	o.Value = v
 }
 
+// GetLabel returns the Label field value if set, zero value otherwise.
+func (o *CreateEnvelopeFieldsInner) GetLabel() string {
+	if o == nil || IsNil(o.Label) {
+		var ret string
+		return ret
+	}
+	return *o.Label
+}
+
+// GetLabelOk returns a tuple with the Label field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *CreateEnvelopeFieldsInner) GetLabelOk() (*string, bool) {
+	if o == nil || IsNil(o.Label) {
+		return nil, false
+	}
+	return o.Label, true
+}
+
+// HasLabel returns a boolean if a field has been set.
+func (o *CreateEnvelopeFieldsInner) HasLabel() bool {
+	if o != nil && !IsNil(o.Label) {
+		return true
+	}
+
+	return false
+}
+
+// SetLabel gets a reference to the given string and assigns it to the Label field.
+func (o *CreateEnvelopeFieldsInner) SetLabel(v string) {
+	o.Label = &v
+}
+
 func (o CreateEnvelopeFieldsInner) MarshalJSON() ([]byte, error) {
 	toSerialize, err := o.ToMap()
 	if err != nil {
@@ -297,8 +363,14 @@ func (o CreateEnvelopeFieldsInner) ToMap() (map[string]interface{}, error) {
 	toSerialize["y"] = o.Y
 	toSerialize["width"] = o.Width
 	toSerialize["height"] = o.Height
+	if !IsNil(o.ShownWhen) {
+		toSerialize["shown_when"] = o.ShownWhen
+	}
 	if o.Value != nil {
 		toSerialize["value"] = o.Value
+	}
+	if !IsNil(o.Label) {
+		toSerialize["label"] = o.Label
 	}
 
 	for key, value := range o.AdditionalProperties {
@@ -337,6 +409,22 @@ func (o *CreateEnvelopeFieldsInner) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"kind",
+		"recipient",
+		"document",
+		"page",
+		"x",
+		"y",
+		"width",
+		"height",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varCreateEnvelopeFieldsInner := _CreateEnvelopeFieldsInner{}
 
 	err = json.Unmarshal(data, &varCreateEnvelopeFieldsInner)
@@ -358,7 +446,9 @@ func (o *CreateEnvelopeFieldsInner) UnmarshalJSON(data []byte) (err error) {
 		delete(additionalProperties, "y")
 		delete(additionalProperties, "width")
 		delete(additionalProperties, "height")
+		delete(additionalProperties, "shown_when")
 		delete(additionalProperties, "value")
+		delete(additionalProperties, "label")
 		o.AdditionalProperties = additionalProperties
 	}
 

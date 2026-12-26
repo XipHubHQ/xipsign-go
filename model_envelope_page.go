@@ -192,6 +192,16 @@ func (o *EnvelopePage) UnmarshalJSON(data []byte) (err error) {
 		}
 	}
 
+	// A null for a member that can't be one would be decoded as its zero value, so it is refused.
+	for _, requiredProperty := range []string{
+		"data",
+		"has_more",
+	} {
+		if value, exists := allProperties[requiredProperty]; exists && value == nil {
+			return fmt.Errorf("required property %v is null", requiredProperty)
+		}
+	}
+
 	varEnvelopePage := _EnvelopePage{}
 
 	err = json.Unmarshal(data, &varEnvelopePage)

@@ -326,7 +326,9 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 
 	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
 	localVarHTTPResponse.Body.Close()
-	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	// The body, which may hold a credential, is read again from behind a second reader, so that no
+	// verb of fmt reaches its bytes.
+	localVarHTTPResponse.Body = io.NopCloser(io.MultiReader(bytes.NewReader(localVarBody)))
 	if err != nil {
 		return {{#returnType}}localVarReturnValue, {{/returnType}}localVarHTTPResponse, err
 	}
@@ -385,6 +387,14 @@ func (a *{{{classname}}}Service) {{nickname}}Execute(r {{#structPrefix}}{{&class
 		return {{#returnType}}localVarReturnValue, {{/returnType}}localVarHTTPResponse, newErr
 	}
 
+	{{^returnType}}
+	// An operation with nothing to answer goes through with a 204: any other answer, such as a
+	// gateway's page at 200, isn't the API's.
+	if localVarHTTPResponse.StatusCode != http.StatusNoContent {
+		return localVarHTTPResponse, &GenericOpenAPIError{error: errUnreadable.Error()}
+	}
+
+	{{/returnType}}
 	{{#returnType}}
 	err = a.client.decodeAnswer(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
 	if err != nil {

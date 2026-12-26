@@ -28,12 +28,15 @@ inlineSchemaNameMappings:
 # Go spells an initialism in one case, as in ID, URL and SHA256.
 nameMappings:
   api_version: APIVersion
+  document_id: DocumentID
   embed_url: EmbedURL
   envelope_id: EnvelopeID
+  field_id: FieldID
   id: ID
   prepare_url: PrepareURL
   recipient_id: RecipientID
   request_id: RequestID
+  mark_sha256: MarkSHA256
   sha256: SHA256
   url: URL
 # A path's id is a method's argument, which Go spells id.

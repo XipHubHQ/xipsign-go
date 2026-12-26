@@ -8,7 +8,7 @@
       "post": {
         "operationId": "createEnvelope",
         "summary": "Create an envelope",
-        "description": "The document is at most 25 MiB, which the request holds as base64. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.",
+        "description": "The document is at most 25 MiB, which the request holds as base64. XipSign keeps its own copy of the document, which the signer is shown and which is sealed: the envelope's documents give that copy's size_bytes and sha256. A document is at most 2000 pages. One XipSign does not take answers invalid_request, whose details give its place as document and a reason: unreadable, signed, too_many_pages. A field with shown_when shows only while the checkbox it names, by its place in fields from 1, is checked where checked is true, or is not checked where checked is false: the checkbox is another field of the same recipient and has no shown_when of its own. A field that is not showing needs no value and is not in the sealed copy. A value given to a field that the sender's own checkbox keeps from ever showing answers invalid_request. A field of kind attachment asks its signer for one file, a PDF, JPG or PNG of at most 100 pages, in the words of its label where it has one, and an envelope holds at most 5 of them. The pages of each attached file follow the documents' in the sealed copy, before its certificate of completion. An org's envelopes are limited, and so are those to one address, counted for each recipient whose mail reaches it, the recipient's own and the host's of a signer in person: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.",
         "parameters": [
           { "$ref": "#/components/parameters/IdempotencyKey" },
           { "$ref": "#/components/parameters/XipVersion" }
@@ -81,7 +81,8 @@
                       "order": 1,
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
-                      "role": "signer"
+                      "role": "signer",
+                      "host_email": null
                     }
                   ]
                 }
@@ -450,7 +451,7 @@
       "get": {
         "operationId": "getEnvelope",
         "summary": "Retrieve an envelope",
-        "description": "Reads an envelope of the key's org and environment. Any other envelope answers not_found. An envelope every signer has signed is signed until its seal is made, and completed after. While it is signed, seal_failure holds the code and the time of the last try that did not finish, and is null before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured, no signing key is set for the environment of the envelope; signer_unavailable, the signing key did not answer; signer_certificate_invalid, the signing certificate cannot be used; timestamp_missing, no timestamp was given; timestamp_invalid, a timestamp given did not verify; signature_invalid, the signature did not verify; signature_too_large, the signature did not fit in the file; document_altered, the sealed file did not begin with the file sealed; document_unreadable, the document is not a readable PDF; document_missing, the stored document is missing or is not the one recorded; storage_unavailable, the document store did not answer; ledger_unverified, the envelope's record did not verify; fields_mismatch, a field's value is not the one the record holds; final_document_invalid, the final document cannot be drawn. Once it is completed, sealed_copy holds the size, the SHA-256 and the time of its sealed copy, and is null before.",
+        "description": "Reads an envelope of the key's org and environment. Any other envelope answers not_found. An envelope every signer has signed and every approver has approved is signed until its seal is made, and completed after; with a signer or an approver still to act it is sent. A recipient's status can end handed_off, where a signer or an approver passed their turn to another person: handed_off_to names that person, who is a recipient of their own with the same order, so two recipients can share one order, and an envelope can hold more recipients than the request that made it named. While it is signed, seal_failure holds the code and the time of the last try that did not finish, and is null before one fails and once it is completed; XipSign tries again. The codes: credential_unconfigured, no signing key is set for the environment of the envelope; signer_unavailable, the signing key did not answer; signer_certificate_invalid, the signing certificate cannot be used; timestamp_missing, no timestamp was given; timestamp_invalid, a timestamp given did not verify; signature_invalid, the signature did not verify; signature_too_large, the signature did not fit in the file; document_altered, the sealed file did not begin with the file sealed; document_unreadable, the document is not a readable PDF; document_missing, the stored document is missing or is not the one recorded; storage_unavailable, the document store did not answer; ledger_unverified, the envelope's record did not verify; fields_mismatch, a field's value is not the one the record holds; final_document_invalid, the final document cannot be drawn. Once it is completed, sealed_copy holds the size, the SHA-256 and the time of its sealed copy, and is null before.",
         "parameters": [
           {
             "name": "id",
@@ -503,10 +504,14 @@
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
                       "role": "signer",
+                      "host_email": null,
                       "status": "signed",
                       "signed_at": "2026-12-10T21:12:04.000Z",
+                      "approved_at": null,
                       "declined_at": null,
-                      "decline_reason": null
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
                     }
                   ]
                 }
@@ -585,7 +590,7 @@
       "get": {
         "operationId": "getSealedCopy",
         "summary": "Retrieve an envelope's sealed copy",
-        "description": "Answers a link to download the sealed copy of a completed envelope of the key's org and environment, with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF: the signed document with its certificate of completion as its last pages. The link is good until expires_at and stops at once if the key is revoked. An envelope that is not completed answers conflict, and any other answers not_found.",
+        "description": "Answers a link to download the sealed copy of a completed envelope of the key's org and environment, with its size_bytes and sha256, which the downloaded file is checked against. The file is one PDF: the signed document, then the pages of any file a signer attached, then its certificate of completion as its last pages. The link is good until expires_at and stops at once if the key is revoked. An envelope that is not completed answers conflict, and any other answers not_found.",
         "parameters": [
           {
             "name": "id",
@@ -960,7 +965,7 @@
       "post": {
         "operationId": "createSigningSession",
         "summary": "Create a signing session",
-        "description": "Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the embed_url to frame at origin: it opens once, until expires_at. At most 50 sessions are made for a signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the frame posts {\"type\":\"xipsign.signing.ended\",\"session_id\",\"envelope_id\",\"outcome\"} to window.parent, targeted at origin, with outcome one of signed, declined, expired, closed, not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its source frame, and take the signed webhook as the outcome: the message carries no proof.",
+        "description": "Makes a session for a signer whose turn has come, in an envelope that is open, and answers with the embed_url to frame at origin: it opens once, until expires_at. A signer who signs in person, whose recipient names a host_email, has no signing session: the host's link opens their page, and the request answers invalid_request. At most 50 sessions are made for a signer in an envelope; past that, 409 conflict. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, embed_url null. At each end it shows, the frame posts {\"type\":\"xipsign.signing.ended\",\"session_id\",\"envelope_id\",\"outcome\"} to window.parent, targeted at origin, with outcome one of signed, approved, declined, handed_off, expired, closed, not_your_turn, code_locked, gone, envelope_id null on gone. Check the message's origin and its source frame, and take the signed webhook as the outcome: the message carries no proof.",
         "parameters": [
           {
             "name": "id",
@@ -1049,7 +1054,7 @@
             }
           },
           "410": {
-            "description": "`already_signed`, `envelope_expired`, `envelope_closed` or `code_closed`.",
+            "description": "`already_signed`, `already_approved`, `already_handed_off`, `envelope_expired`, `envelope_closed` or `code_closed`.",
             "headers": {
               "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
               "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
@@ -1120,7 +1125,7 @@
       "post": {
         "operationId": "createEnvelopeFromTemplate",
         "summary": "Create an envelope from a template",
-        "description": "Creates an envelope from a template of the key's org, with the template's document, fields and signing order. recipients holds one person for each of the template's roles, in the template's order, and each signs or gets a copy as the role in their place does. Any other template answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.",
+        "description": "Creates an envelope from a template of the key's org, with the template's document, fields and signing order. recipients holds one person for each of the template's roles, in the template's order, and each signs, approves or gets a copy as the role in their place does. A role that signs in person takes its host's address in host_email, and no other role takes one. Any other template answers not_found. An org's envelopes are limited, and so are those to one recipient's address: past a limit the answer is rate_limit_exceeded, with Retry-After. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id.",
         "parameters": [
           {
             "name": "id",
@@ -1178,7 +1183,8 @@
                       "order": 1,
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
-                      "role": "signer"
+                      "role": "signer",
+                      "host_email": null
                     }
                   ]
                 }
@@ -1439,6 +1445,769 @@
           }
         }
       }
+    },
+    "/connection": {
+      "get": {
+        "operationId": "getConnection",
+        "summary": "Retrieve the connection",
+        "description": "Takes the access token of an app a person connected, never an API key.",
+        "security": [{ "appToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/XipVersion" }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Connection" },
+                "example": { "organization": { "name": "Larkmoor Title" } }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests": {
+      "get": {
+        "operationId": "listSigningRequests",
+        "summary": "List the envelopes waiting on the person",
+        "description": "Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them.",
+        "security": [{ "appToken": [] }],
+        "parameters": [
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "default": 20, "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SigningRequestPage" },
+                "example": {
+                  "data": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                      "title": "Closing agreement, 12 Alder Court",
+                      "sender": { "name": "Larkmoor Title" },
+                      "expires_at": "2027-01-09T14:02:11.000Z"
+                    }
+                  ],
+                  "has_more": false,
+                  "next_cursor": null,
+                  "previous_cursor": "WyIwMUpGOFE0WkszTTdUMlY5VzVYMVlIMFJBQiJd"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown`, `cursor_invalid` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "`signing_limit_required`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{id}": {
+      "get": {
+        "operationId": "getSigningRequest",
+        "summary": "Retrieve an envelope waiting on the person",
+        "description": "Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them. Reads one with its documents and the fields the person fills; any other envelope answers not_found. Its filled member holds what the sender and the signers who have signed already filled in on the documents, a signature or initials given as the signer's name and a hash, and an attached file by its name alone. The linked files do not show these, so show them to the person before they sign; the envelope's ledger records them as shown through the app. A field the sender tied to a checkbox of the person's with shown_when, whose field_id is the checkbox's field ID, shows only while that checkbox is checked where checked is true, or is not checked where checked is false: a field that does not show takes no entry. Each document has a link on the files host, and reading its bytes through the link is recorded in the envelope's ledger as a view made through the app, naming the app and the limit.",
+        "security": [{ "appToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+            "example": "01JF8Q4ZK3M7T2V9W5X1YH0RAB"
+          },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SigningRequest" },
+                "example": {
+                  "envelope": {
+                    "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                    "title": "Closing agreement, 12 Alder Court",
+                    "status": "sent",
+                    "expires_at": "2027-01-09T14:02:11.000Z"
+                  },
+                  "sender": { "name": "Larkmoor Title" },
+                  "recipient": {
+                    "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
+                    "order": 1,
+                    "name": "Jordan Reyes",
+                    "email": "jordan.reyes@example.com",
+                    "role": "signer",
+                    "status": "pending"
+                  },
+                  "documents": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "name": "Closing agreement.pdf",
+                      "content_type": "application/pdf",
+                      "size_bytes": 214310,
+                      "sha256": "b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d",
+                      "link": {
+                        "url": "https://files.xipsign.net/d/read_connection.01JF8Q4ZK3M7T2V9W5X1YH0RAC.01JF8Q4ZK3M7T2V9W5X1YH0RAN.1796938200.U2VhbGVkQ29weU9mVGhlQ2xvc2luZ0FncmVlbWVudCE",
+                        "expires_at": "2026-12-10T21:30:00.000Z"
+                      }
+                    }
+                  ],
+                  "fields": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAM",
+                      "kind": "signature",
+                      "document_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "page": 1,
+                      "x": 72,
+                      "y": 640,
+                      "width": 180,
+                      "height": 48,
+                      "text": null,
+                      "checked": null,
+                      "shown_when": null,
+                      "label": null,
+                      "attached": null,
+                      "max_bytes": null
+                    }
+                  ],
+                  "filled": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAP",
+                      "kind": "text",
+                      "document_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "page": 1,
+                      "x": 72,
+                      "y": 560,
+                      "width": 180,
+                      "height": 20,
+                      "value": { "kind": "text", "text": "$250,000" }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "`signing_limit_required`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "`not_found`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/signing-requests/{id}/sign": {
+      "post": {
+        "operationId": "signSigningRequest",
+        "summary": "Sign the envelope as the person",
+        "description": "Takes the access token of an app a person connected, never an API key, and answers only while the app holds a signing limit the person approved: without one, 403 signing_limit_required. The envelopes are those sent to the address the person proved when they approved the limit, from any sender, that are open and wait on the person's signature now. An envelope whose org asks for an emailed code is not among them. Signs the person's turn on one: XipSign types the name the sender gave the recipient as the signature, and as the initials where the envelope has an initials field, so no mark is sent. Exactly one of instruction and reference is required: the text of what the person told the app, or the app's own reference to it, which the record keeps with the app and the limit. An envelope that is not the person's to sign now answers not_found, a name the typed signature cannot draw answers mark_invalid, a field the person must fill and the request leaves empty answers field_value_required, and an entry that does not fit its field answers field_entry_invalid, each recording nothing. A field the sender tied to a checkbox of the person's with shown_when, whose field_id is the checkbox's field ID, shows only while that checkbox is checked where checked is true, or is not checked where checked is false: a field that does not show needs no value, and an entry for one answers field_entry_invalid. A field of kind attachment takes its file on XipSign's page alone, so a turn where one shows is signed there: the request answers field_value_required, recording nothing. A request sent again within 24 hours with the same Idempotency-Key is answered with the first response and its X-Request-Id.",
+        "security": [{ "appToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+            "example": "01JF8Q4ZK3M7T2V9W5X1YH0RAB"
+          },
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SignSigningRequest" },
+              "example": {
+                "fields": [],
+                "instruction": "Sign the closing agreement for 14 Larkmoor Lane once the lender has signed."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Signed" },
+                "example": {
+                  "recipient_status": "signed",
+                  "envelope_status": "sent",
+                  "signed_at": "2026-12-10T21:12:04.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "403": {
+            "description": "`signing_limit_required`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "`not_found`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "`conflict` or `idempotency_key_in_use`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "`mark_invalid`, `field_value_required`, `field_entry_invalid` or `idempotency_key_reused`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks": {
+      "post": {
+        "operationId": "createWebhook",
+        "summary": "Add a webhook",
+        "description": "Takes the access token of an app a person connected, never an API key. The webhook is sent the events it names, of the live envelopes of the organization the app was connected in. A person's app holds at most 50 webhooks; past that, 409 conflict. A webhook is removed when the app is disconnected or the person leaves the organization, and when its address answers 410. A request sent again within 24 hours with the same Idempotency-Key and body is answered with the first response and its X-Request-Id, secret null.",
+        "security": [{ "appToken": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/IdempotencyKey" },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateWebhook" },
+              "example": {
+                "url": "https://hooks.example-app.com/xipsign",
+                "events": ["envelope.completed", "recipient.signed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookCreated" },
+                "example": {
+                  "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAG",
+                  "url": "https://hooks.example-app.com/xipsign",
+                  "events": ["envelope.completed", "recipient.signed"],
+                  "created_at": "2026-12-10T14:02:11.000Z",
+                  "secret": "whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown`, `idempotency_key_missing` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "409": {
+            "description": "`conflict` or `idempotency_key_in_use`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "413": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "415": {
+            "description": "`invalid_request`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "422": {
+            "description": "`webhook_url_refused` or `idempotency_key_reused`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/{id}": {
+      "delete": {
+        "operationId": "deleteWebhook",
+        "summary": "Remove a webhook",
+        "description": "Takes the access token of the app that added the webhook.",
+        "security": [{ "appToken": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+            "example": "01JF8Q4ZK3M7T2V9W5X1YH0RAG"
+          },
+          { "$ref": "#/components/parameters/XipVersion" }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `parameter_unknown` or `version_invalid`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "404": {
+            "description": "`not_found`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "429": {
+            "description": "`rate_limit_exceeded`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "X-RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+              "X-RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+              "X-RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "`internal`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "503": {
+            "description": "`service_unavailable`.",
+            "headers": {
+              "Xip-Version": { "$ref": "#/components/headers/XipVersion" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" },
+              "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {
@@ -1446,7 +2215,7 @@
       "post": {
         "operationId": "envelopeCompleted",
         "summary": "An envelope is completed",
-        "description": "Sent when every signer has signed and the sealed copy is made; data.sealed_copy holds its size and SHA-256. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
+        "description": "Sent when every signer has signed, every approver has approved and the sealed copy is made; data.sealed_copy holds its size and SHA-256. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1487,10 +2256,14 @@
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
                       "role": "signer",
+                      "host_email": null,
                       "status": "signed",
                       "signed_at": "2026-12-10T21:12:04.000Z",
+                      "approved_at": null,
                       "declined_at": null,
-                      "decline_reason": null
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
                     }
                   ]
                 }
@@ -1508,7 +2281,7 @@
       "post": {
         "operationId": "envelopeDeclined",
         "summary": "An envelope is declined",
-        "description": "Sent when a signer declines to sign; their decline_reason is null where they gave none. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
+        "description": "Sent when a signer or an approver declines; their decline_reason is null where they gave none. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1545,10 +2318,14 @@
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
                       "role": "signer",
+                      "host_email": null,
                       "status": "declined",
                       "signed_at": null,
+                      "approved_at": null,
                       "declined_at": "2026-12-10T21:12:04.000Z",
-                      "decline_reason": null
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
                     }
                   ]
                 }
@@ -1566,7 +2343,7 @@
       "post": {
         "operationId": "envelopeExpired",
         "summary": "An envelope has expired",
-        "description": "Sent when the envelope passes its expires_at before every signer has signed. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
+        "description": "Sent when the envelope passes its expires_at before every signer has signed and every approver has approved. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses. A webhook is told of the envelopes of its own mode, test or live.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1603,10 +2380,14 @@
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
                       "role": "signer",
+                      "host_email": null,
                       "status": "pending",
                       "signed_at": null,
+                      "approved_at": null,
                       "declined_at": null,
-                      "decline_reason": null
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
                     }
                   ]
                 }
@@ -1661,12 +2442,235 @@
                       "name": "Jordan Reyes",
                       "email": "jordan.reyes@example.com",
                       "role": "signer",
+                      "host_email": null,
                       "status": "pending",
                       "signed_at": null,
+                      "approved_at": null,
                       "declined_at": null,
-                      "decline_reason": null
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
                     }
                   ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Taken. Any 2xx counts." },
+          "400": { "description": "Refused. A 4xx other than 408 and 429 is not sent again." }
+        }
+      }
+    },
+    "recipient.signed": {
+      "post": {
+        "operationId": "recipientSigned",
+        "summary": "A signer signs",
+        "description": "Sent when a signer signs, to a webhook added with createWebhook that names it. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names, with recipient_id, the signer who just signed. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipientSignedEvent" },
+              "example": {
+                "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+                "type": "recipient.signed",
+                "api_version": "2026-09-26",
+                "created_at": "2026-12-10T21:12:04.000Z",
+                "data": {
+                  "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                  "title": "Closing agreement, 12 Alder Court",
+                  "status": "signed",
+                  "seal_failure": null,
+                  "sealed_copy": null,
+                  "routing": "in_order",
+                  "created_at": "2026-12-10T14:02:11.000Z",
+                  "expires_at": "2027-01-09T14:02:11.000Z",
+                  "documents": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "name": "Closing agreement.pdf",
+                      "content_type": "application/pdf",
+                      "size_bytes": 214310,
+                      "sha256": "b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d"
+                    }
+                  ],
+                  "recipients": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
+                      "order": 1,
+                      "name": "Jordan Reyes",
+                      "email": "jordan.reyes@example.com",
+                      "role": "signer",
+                      "host_email": null,
+                      "status": "signed",
+                      "signed_at": "2026-12-10T21:12:04.000Z",
+                      "approved_at": null,
+                      "declined_at": null,
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
+                    }
+                  ],
+                  "recipient_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Taken. Any 2xx counts." },
+          "400": { "description": "Refused. A 4xx other than 408 and 429 is not sent again." }
+        }
+      }
+    },
+    "recipient.approved": {
+      "post": {
+        "operationId": "recipientApproved",
+        "summary": "An approver approves",
+        "description": "Sent when an approver approves, to a webhook added with createWebhook that names it. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names, with recipient_id, the approver who just approved. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipientApprovedEvent" },
+              "example": {
+                "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+                "type": "recipient.approved",
+                "api_version": "2026-09-26",
+                "created_at": "2026-12-10T21:12:04.000Z",
+                "data": {
+                  "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                  "title": "Closing agreement, 12 Alder Court",
+                  "status": "signed",
+                  "seal_failure": null,
+                  "sealed_copy": null,
+                  "routing": "in_order",
+                  "created_at": "2026-12-10T14:02:11.000Z",
+                  "expires_at": "2027-01-09T14:02:11.000Z",
+                  "documents": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "name": "Closing agreement.pdf",
+                      "content_type": "application/pdf",
+                      "size_bytes": 214310,
+                      "sha256": "b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d"
+                    }
+                  ],
+                  "recipients": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
+                      "order": 1,
+                      "name": "Jordan Reyes",
+                      "email": "jordan.reyes@example.com",
+                      "role": "signer",
+                      "host_email": null,
+                      "status": "signed",
+                      "signed_at": "2026-12-10T21:12:04.000Z",
+                      "approved_at": null,
+                      "declined_at": null,
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
+                    },
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAK",
+                      "order": 2,
+                      "name": "Casey Morgan",
+                      "email": "casey.morgan@example.com",
+                      "role": "approver",
+                      "host_email": null,
+                      "status": "approved",
+                      "signed_at": null,
+                      "approved_at": "2026-12-10T21:12:04.000Z",
+                      "declined_at": null,
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
+                    }
+                  ],
+                  "recipient_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAK"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Taken. Any 2xx counts." },
+          "400": { "description": "Refused. A 4xx other than 408 and 429 is not sent again." }
+        }
+      }
+    },
+    "recipient.handed_off": {
+      "post": {
+        "operationId": "recipientHandedOff",
+        "summary": "A signer or an approver hands their turn to another person",
+        "description": "Sent when a signer or an approver hands their turn to another person before they finish it, to a webhook added with createWebhook that names it. The body is the event: data is the envelope as getEnvelope reads it at that moment, in the version api_version names, with recipient_id, the recipient who handed their turn on. Their row ends as handed_off and names the recipient it went to in handed_off_to, whose row holds the same place and the same role. Each request carries webhook-id, webhook-timestamp in Unix seconds and webhook-signature, one v1 signature for each active secret: v1, then the base64 HMAC-SHA256 of the webhook-id, a dot, the webhook-timestamp, a dot and the raw body, under the webhook's signing secret. A request that is not taken is sent again, with the same webhook-id each time, so a receiver ignores an id it has handled. A webhook takes an https address on port 443 whose host resolves only to public addresses.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipientHandedOffEvent" },
+              "example": {
+                "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAF",
+                "type": "recipient.handed_off",
+                "api_version": "2026-09-26",
+                "created_at": "2026-12-10T21:12:04.000Z",
+                "data": {
+                  "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAB",
+                  "title": "Closing agreement, 12 Alder Court",
+                  "status": "sent",
+                  "seal_failure": null,
+                  "sealed_copy": null,
+                  "routing": "in_order",
+                  "created_at": "2026-12-10T14:02:11.000Z",
+                  "expires_at": "2027-01-09T14:02:11.000Z",
+                  "documents": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAC",
+                      "name": "Closing agreement.pdf",
+                      "content_type": "application/pdf",
+                      "size_bytes": 214310,
+                      "sha256": "b7da50ac77d2dabfbcb0375f0ac15aab948283537ee4b7860a0f4dc31c81382d"
+                    }
+                  ],
+                  "recipients": [
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD",
+                      "order": 1,
+                      "name": "Jordan Reyes",
+                      "email": "jordan.reyes@example.com",
+                      "role": "signer",
+                      "host_email": null,
+                      "status": "handed_off",
+                      "signed_at": null,
+                      "approved_at": null,
+                      "declined_at": null,
+                      "decline_reason": null,
+                      "handed_off_at": "2026-12-10T21:12:04.000Z",
+                      "handed_off_to": "01JF8Q4ZK3M7T2V9W5X1YH0RAM"
+                    },
+                    {
+                      "id": "01JF8Q4ZK3M7T2V9W5X1YH0RAM",
+                      "order": 1,
+                      "name": "Dana Whitlock",
+                      "email": "dana.whitlock@example.com",
+                      "role": "signer",
+                      "host_email": null,
+                      "status": "pending",
+                      "signed_at": null,
+                      "approved_at": null,
+                      "declined_at": null,
+                      "decline_reason": null,
+                      "handed_off_at": null,
+                      "handed_off_to": null
+                    }
+                  ],
+                  "recipient_id": "01JF8Q4ZK3M7T2V9W5X1YH0RAD"
                 }
               }
             }
@@ -1685,6 +2689,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "An API key of one org and the environment its prefix names."
+      },
+      "appToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The access token of an app a person connected to their organization."
       }
     },
     "parameters": {
@@ -1765,10 +2774,21 @@
                 "name": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "email": {
                   "type": "string",
+                  "maxLength": 254,
                   "format": "email",
                   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                 },
-                "role": { "default": "signer", "type": "string", "enum": ["signer", "copy"] }
+                "role": {
+                  "default": "signer",
+                  "type": "string",
+                  "enum": ["signer", "approver", "copy"]
+                },
+                "host_email": {
+                  "type": "string",
+                  "maxLength": 254,
+                  "format": "email",
+                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                }
               },
               "required": ["name", "email"],
               "additionalProperties": false
@@ -1799,7 +2819,20 @@
                     "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "kind",
@@ -1831,7 +2864,20 @@
                     "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "kind",
@@ -1863,7 +2909,20 @@
                     "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "kind",
@@ -1895,7 +2954,20 @@
                     "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    }
                   },
                   "required": [
                     "kind",
@@ -1928,6 +3000,19 @@
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    },
                     "value": { "type": "string", "minLength": 1, "maxLength": 1000 }
                   },
                   "required": [
@@ -1961,7 +3046,66 @@
                     "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
                     "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
                     "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    },
                     "value": { "type": "boolean" }
+                  },
+                  "required": [
+                    "kind",
+                    "recipient",
+                    "document",
+                    "page",
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "const": "attachment" },
+                    "recipient": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "document": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "page": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "shown_when": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field", "checked"],
+                      "additionalProperties": false
+                    },
+                    "label": { "type": "string", "maxLength": 200 }
                   },
                   "required": [
                     "kind",
@@ -2029,9 +3173,19 @@
                   "format": "email",
                   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                 },
-                "role": { "type": "string", "enum": ["signer", "copy"] }
+                "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                "host_email": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    { "type": "null" }
+                  ]
+                }
               },
-              "required": ["id", "order", "name", "email", "role"],
+              "required": ["id", "order", "name", "email", "role", "host_email"],
               "additionalProperties": false
             }
           }
@@ -2142,12 +3296,40 @@
                   "format": "email",
                   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                 },
-                "role": { "type": "string", "enum": ["signer", "copy"] },
+                "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                "host_email": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
                 "status": {
                   "type": "string",
-                  "enum": ["pending", "opened", "adopted", "signed", "declined"]
+                  "enum": [
+                    "pending",
+                    "opened",
+                    "adopted",
+                    "signed",
+                    "approved",
+                    "declined",
+                    "handed_off"
+                  ]
                 },
                 "signed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "approved_at": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -2167,7 +3349,23 @@
                     { "type": "null" }
                   ]
                 },
-                "decline_reason": { "type": ["string", "null"] }
+                "decline_reason": { "type": ["string", "null"] },
+                "handed_off_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "handed_off_to": {
+                  "anyOf": [
+                    { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    { "type": "null" }
+                  ]
+                }
               },
               "required": [
                 "id",
@@ -2175,10 +3373,14 @@
                 "name",
                 "email",
                 "role",
+                "host_email",
                 "status",
                 "signed_at",
+                "approved_at",
                 "declined_at",
-                "decline_reason"
+                "decline_reason",
+                "handed_off_at",
+                "handed_off_to"
               ],
               "additionalProperties": false
             }
@@ -2196,6 +3398,375 @@
           "documents",
           "recipients"
         ],
+        "additionalProperties": false
+      },
+      "Connection": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "type": "object",
+            "properties": { "name": { "type": "string" } },
+            "required": ["name"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["organization"],
+        "additionalProperties": false
+      },
+      "SigningRequestPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "title": { "type": "string" },
+                "sender": {
+                  "type": "object",
+                  "properties": { "name": { "type": "string" } },
+                  "required": ["name"],
+                  "additionalProperties": false
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": ["id", "title", "sender", "expires_at"],
+              "additionalProperties": false
+            }
+          },
+          "has_more": { "type": "boolean" },
+          "next_cursor": { "type": ["string", "null"] },
+          "previous_cursor": { "type": ["string", "null"] }
+        },
+        "required": ["data", "has_more", "next_cursor", "previous_cursor"],
+        "additionalProperties": false
+      },
+      "SigningRequest": {
+        "type": "object",
+        "properties": {
+          "envelope": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+              "title": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              }
+            },
+            "required": ["id", "title", "status", "expires_at"],
+            "additionalProperties": false
+          },
+          "sender": {
+            "type": "object",
+            "properties": { "name": { "type": "string" } },
+            "required": ["name"],
+            "additionalProperties": false
+          },
+          "recipient": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+              "order": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "name": { "type": "string" },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "opened",
+                  "adopted",
+                  "signed",
+                  "approved",
+                  "declined",
+                  "handed_off"
+                ]
+              }
+            },
+            "required": ["id", "order", "name", "email", "role", "status"],
+            "additionalProperties": false
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "signature",
+                    "initials",
+                    "date",
+                    "name",
+                    "text",
+                    "checkbox",
+                    "attachment"
+                  ]
+                },
+                "document_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "page": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "text": { "type": ["string", "null"] },
+                "checked": { "type": ["boolean", "null"] },
+                "shown_when": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "field_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["field_id", "checked"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "label": { "type": ["string", "null"] },
+                "attached": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                        "name": { "type": "string" },
+                        "pages": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                      },
+                      "required": ["sha256", "name", "pages"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                },
+                "max_bytes": {
+                  "anyOf": [
+                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                    { "type": "null" }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "document_id",
+                "page",
+                "x",
+                "y",
+                "width",
+                "height",
+                "text",
+                "checked",
+                "shown_when",
+                "label",
+                "attached",
+                "max_bytes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "name": { "type": "string" },
+                "content_type": { "type": "string", "const": "application/pdf" },
+                "size_bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "url": { "type": "string", "format": "uri" },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": ["url", "expires_at"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["id", "name", "content_type", "size_bytes", "sha256", "link"],
+              "additionalProperties": false
+            }
+          },
+          "filled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "signature",
+                    "initials",
+                    "date",
+                    "name",
+                    "text",
+                    "checkbox",
+                    "attachment"
+                  ]
+                },
+                "document_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                "page": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                "value": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "text" },
+                        "text": { "type": "string" }
+                      },
+                      "required": ["kind", "text"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "day" },
+                        "day": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": ["kind", "day"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "checkbox" },
+                        "checked": { "type": "boolean" }
+                      },
+                      "required": ["kind", "checked"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "file" },
+                        "name": { "type": "string" }
+                      },
+                      "required": ["kind", "name"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "mark" },
+                        "mark_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                        "signer": {
+                          "type": "object",
+                          "properties": { "name": { "type": "string" } },
+                          "required": ["name"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["kind", "mark_sha256", "signer"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "document_id",
+                "page",
+                "x",
+                "y",
+                "width",
+                "height",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["envelope", "sender", "recipient", "fields", "documents", "filled"],
+        "additionalProperties": false
+      },
+      "SignSigningRequest": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "default": [],
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "field": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "text": { "type": "string", "minLength": 1, "maxLength": 1000 }
+                  },
+                  "required": ["field", "text"],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "field": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "checked": { "type": "boolean" }
+                  },
+                  "required": ["field", "checked"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "time_zone": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "instruction": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "reference": { "type": "string", "minLength": 1, "maxLength": 255 }
+        },
+        "additionalProperties": false
+      },
+      "Signed": {
+        "type": "object",
+        "properties": {
+          "recipient_status": {
+            "type": "string",
+            "enum": ["pending", "opened", "adopted", "signed", "approved", "declined", "handed_off"]
+          },
+          "envelope_status": {
+            "type": "string",
+            "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+          },
+          "signed_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": ["recipient_status", "envelope_status", "signed_at"],
         "additionalProperties": false
       },
       "SearchEnvelopes": {
@@ -2365,6 +3936,13 @@
                 "name": { "type": "string", "minLength": 1, "maxLength": 200 },
                 "email": {
                   "type": "string",
+                  "maxLength": 254,
+                  "format": "email",
+                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                },
+                "host_email": {
+                  "type": "string",
+                  "maxLength": 254,
                   "format": "email",
                   "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                 }
@@ -2508,12 +4086,40 @@
                       "format": "email",
                       "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
                     },
-                    "role": { "type": "string", "enum": ["signer", "copy"] },
+                    "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                    "host_email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
                     "status": {
                       "type": "string",
-                      "enum": ["pending", "opened", "adopted", "signed", "declined"]
+                      "enum": [
+                        "pending",
+                        "opened",
+                        "adopted",
+                        "signed",
+                        "approved",
+                        "declined",
+                        "handed_off"
+                      ]
                     },
                     "signed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "approved_at": {
                       "anyOf": [
                         {
                           "type": "string",
@@ -2533,7 +4139,23 @@
                         { "type": "null" }
                       ]
                     },
-                    "decline_reason": { "type": ["string", "null"] }
+                    "decline_reason": { "type": ["string", "null"] },
+                    "handed_off_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "handed_off_to": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                        { "type": "null" }
+                      ]
+                    }
                   },
                   "required": [
                     "id",
@@ -2541,10 +4163,14 @@
                     "name",
                     "email",
                     "role",
+                    "host_email",
                     "status",
                     "signed_at",
+                    "approved_at",
                     "declined_at",
-                    "decline_reason"
+                    "decline_reason",
+                    "handed_off_at",
+                    "handed_off_to"
                   ],
                   "additionalProperties": false
                 }
@@ -2573,6 +4199,7 @@
         "properties": {
           "sender_email": {
             "type": "string",
+            "maxLength": 254,
             "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
@@ -2610,6 +4237,754 @@
         "required": ["id", "prepare_url", "expires_at"],
         "additionalProperties": false
       },
+      "CreateWebhook": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "A webhook takes an https address on port 443 whose host resolves only to public addresses."
+          },
+          "events": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "envelope.completed",
+                "envelope.declined",
+                "envelope.expired",
+                "envelope.voided",
+                "recipient.signed",
+                "recipient.approved",
+                "recipient.handed_off"
+              ]
+            }
+          }
+        },
+        "required": ["url", "events"],
+        "additionalProperties": false
+      },
+      "WebhookCreated": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+          "url": { "type": "string" },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "envelope.completed",
+                "envelope.declined",
+                "envelope.expired",
+                "envelope.voided",
+                "recipient.signed",
+                "recipient.approved",
+                "recipient.handed_off"
+              ]
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "secret": {
+            "anyOf": [
+              { "type": "string", "pattern": "^whsec_[A-Za-z0-9+/]{43}=$" },
+              { "type": "null" }
+            ]
+          }
+        },
+        "required": ["id", "url", "events", "created_at", "secret"],
+        "additionalProperties": false
+      },
+      "RecipientSignedEvent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+          "type": { "type": "string", "const": "recipient.signed" },
+          "api_version": { "type": "string", "enum": ["2026-09-26"] },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+              "title": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+              },
+              "seal_failure": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "credential_unconfigured",
+                          "signer_unavailable",
+                          "signer_certificate_invalid",
+                          "timestamp_missing",
+                          "timestamp_invalid",
+                          "signature_invalid",
+                          "signature_too_large",
+                          "document_altered",
+                          "document_unreadable",
+                          "document_missing",
+                          "storage_unavailable",
+                          "ledger_unverified",
+                          "fields_mismatch",
+                          "final_document_invalid"
+                        ]
+                      },
+                      "failed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["code", "failed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "sealed_copy": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "size_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                      "sealed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["size_bytes", "sha256", "sealed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "routing": { "type": "string", "enum": ["in_order", "at_once"] },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "name": { "type": "string" },
+                    "content_type": { "type": "string", "const": "application/pdf" },
+                    "size_bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["id", "name", "content_type", "size_bytes", "sha256"],
+                  "additionalProperties": false
+                }
+              },
+              "recipients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "order": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "name": { "type": "string" },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                    "host_email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "opened",
+                        "adopted",
+                        "signed",
+                        "approved",
+                        "declined",
+                        "handed_off"
+                      ]
+                    },
+                    "signed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "approved_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "declined_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "decline_reason": { "type": ["string", "null"] },
+                    "handed_off_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "handed_off_to": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "order",
+                    "name",
+                    "email",
+                    "role",
+                    "host_email",
+                    "status",
+                    "signed_at",
+                    "approved_at",
+                    "declined_at",
+                    "decline_reason",
+                    "handed_off_at",
+                    "handed_off_to"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recipient_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" }
+            },
+            "required": [
+              "id",
+              "title",
+              "status",
+              "seal_failure",
+              "sealed_copy",
+              "routing",
+              "created_at",
+              "expires_at",
+              "documents",
+              "recipients",
+              "recipient_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "type", "api_version", "created_at", "data"],
+        "additionalProperties": false
+      },
+      "RecipientApprovedEvent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+          "type": { "type": "string", "const": "recipient.approved" },
+          "api_version": { "type": "string", "enum": ["2026-09-26"] },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+              "title": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+              },
+              "seal_failure": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "credential_unconfigured",
+                          "signer_unavailable",
+                          "signer_certificate_invalid",
+                          "timestamp_missing",
+                          "timestamp_invalid",
+                          "signature_invalid",
+                          "signature_too_large",
+                          "document_altered",
+                          "document_unreadable",
+                          "document_missing",
+                          "storage_unavailable",
+                          "ledger_unverified",
+                          "fields_mismatch",
+                          "final_document_invalid"
+                        ]
+                      },
+                      "failed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["code", "failed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "sealed_copy": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "size_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                      "sealed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["size_bytes", "sha256", "sealed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "routing": { "type": "string", "enum": ["in_order", "at_once"] },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "name": { "type": "string" },
+                    "content_type": { "type": "string", "const": "application/pdf" },
+                    "size_bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["id", "name", "content_type", "size_bytes", "sha256"],
+                  "additionalProperties": false
+                }
+              },
+              "recipients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "order": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "name": { "type": "string" },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                    "host_email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "opened",
+                        "adopted",
+                        "signed",
+                        "approved",
+                        "declined",
+                        "handed_off"
+                      ]
+                    },
+                    "signed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "approved_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "declined_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "decline_reason": { "type": ["string", "null"] },
+                    "handed_off_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "handed_off_to": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "order",
+                    "name",
+                    "email",
+                    "role",
+                    "host_email",
+                    "status",
+                    "signed_at",
+                    "approved_at",
+                    "declined_at",
+                    "decline_reason",
+                    "handed_off_at",
+                    "handed_off_to"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recipient_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" }
+            },
+            "required": [
+              "id",
+              "title",
+              "status",
+              "seal_failure",
+              "sealed_copy",
+              "routing",
+              "created_at",
+              "expires_at",
+              "documents",
+              "recipients",
+              "recipient_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "type", "api_version", "created_at", "data"],
+        "additionalProperties": false
+      },
+      "RecipientHandedOffEvent": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+          "type": { "type": "string", "const": "recipient.handed_off" },
+          "api_version": { "type": "string", "enum": ["2026-09-26"] },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+              "title": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["sent", "signed", "completed", "expired", "voided", "declined"]
+              },
+              "seal_failure": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "credential_unconfigured",
+                          "signer_unavailable",
+                          "signer_certificate_invalid",
+                          "timestamp_missing",
+                          "timestamp_invalid",
+                          "signature_invalid",
+                          "signature_too_large",
+                          "document_altered",
+                          "document_unreadable",
+                          "document_missing",
+                          "storage_unavailable",
+                          "ledger_unverified",
+                          "fields_mismatch",
+                          "final_document_invalid"
+                        ]
+                      },
+                      "failed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["code", "failed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "sealed_copy": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "size_bytes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                      "sealed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": ["size_bytes", "sha256", "sealed_at"],
+                    "additionalProperties": false
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "routing": { "type": "string", "enum": ["in_order", "at_once"] },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "name": { "type": "string" },
+                    "content_type": { "type": "string", "const": "application/pdf" },
+                    "size_bytes": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["id", "name", "content_type", "size_bytes", "sha256"],
+                  "additionalProperties": false
+                }
+              },
+              "recipients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                    "order": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+                    "name": { "type": "string" },
+                    "email": {
+                      "type": "string",
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    },
+                    "role": { "type": "string", "enum": ["signer", "approver", "copy"] },
+                    "host_email": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "opened",
+                        "adopted",
+                        "signed",
+                        "approved",
+                        "declined",
+                        "handed_off"
+                      ]
+                    },
+                    "signed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "approved_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "declined_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "decline_reason": { "type": ["string", "null"] },
+                    "handed_off_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        { "type": "null" }
+                      ]
+                    },
+                    "handed_off_to": {
+                      "anyOf": [
+                        { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "order",
+                    "name",
+                    "email",
+                    "role",
+                    "host_email",
+                    "status",
+                    "signed_at",
+                    "approved_at",
+                    "declined_at",
+                    "decline_reason",
+                    "handed_off_at",
+                    "handed_off_to"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recipient_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" }
+            },
+            "required": [
+              "id",
+              "title",
+              "status",
+              "seal_failure",
+              "sealed_copy",
+              "routing",
+              "created_at",
+              "expires_at",
+              "documents",
+              "recipients",
+              "recipient_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "type", "api_version", "created_at", "data"],
+        "additionalProperties": false
+      },
       "Error": {
         "type": "object",
         "properties": {
@@ -2625,9 +5000,12 @@
                   "forbidden",
                   "not_found",
                   "conflict",
+                  "signing_limit_required",
                   "link_invalid",
                   "link_used",
                   "already_signed",
+                  "already_approved",
+                  "already_handed_off",
                   "not_your_turn",
                   "envelope_expired",
                   "envelope_closed",
@@ -2646,6 +5024,7 @@
                   "service_unavailable",
                   "request_timeout",
                   "code_required",
+                  "hand_over_required",
                   "code_invalid",
                   "code_closed",
                   "document_not_convertible",
